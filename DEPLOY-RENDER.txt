@@ -1,6 +1,13 @@
-DELIVERY DASH — RENDER DEPLOYMENT
+DELIVERY DASH 31 — RENDER + TURSO DATABASE
 
-Files that must be at repository root:
+WHAT VERSION 31 ADDS
+- Automatically creates the Turso `bookings` and `stock` tables if they do not exist.
+- /api/health reports schemaReady and bookingCount.
+- CSV/JSON bookings imported in Delivery Dash are saved to Turso.
+- Delivery time, collection time, delivered/collected status, hub notes and Done status sync back to Turso.
+- Browser localStorage remains as a convenience/offline copy.
+
+FILES THAT MUST BE AT THE GITHUB REPOSITORY ROOT
   index.html
   server.js
   package.json
@@ -22,14 +29,25 @@ CARMEN_PIN=9791
 MOSIE_PIN=1300
 DRIVERS_PIN=0987
 
-HEALTH TEST
-After deployment open:
+AFTER DEPLOY
+Open:
 https://YOUR-RENDER-URL.onrender.com/api/health
 
-A working response should look like:
-{"ok":true,"database":true,"tables":[...],"pinsConfigured":3}
+Expected result after schema initialization:
+{"ok":true,"database":true,"tables":["bookings","stock"],"bookingCount":0,"pinsConfigured":3,"schemaReady":true}
+
+bookingCount will remain 0 until bookings are saved/imported into this Turso database.
+After importing bookings in Delivery Dash, refresh /api/health and bookingCount should increase.
+
+GITHUB UPDATE
+Upload/replace these four files in the same repository connected to Render:
+- index.html
+- server.js
+- package.json
+- render.yaml
+Commit the changes. If Auto-Deploy is on, Render will deploy the new commit automatically.
 
 IMPORTANT
-- Do not use a Static Site on Render. Create a Web Service.
-- Do not put the files inside an extra subfolder unless Root Directory points to that folder.
-- Render supplies PORT automatically. server.js already listens on process.env.PORT and 0.0.0.0.
+- Do not create a new Render Static Site. Keep using the existing Web Service.
+- Do not change your Turso URL/token if /api/health already reports database:true.
+- Do not invalidate the Turso token.

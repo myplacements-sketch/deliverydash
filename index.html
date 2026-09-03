@@ -1311,6 +1311,7 @@ function markDone(uid) {
   const b = allBookings.find(x => x._id === uid);
   if (!b) return;
   b.status = 'done';
+  updateBookingField(uid, 'status', 'done');
 
   // Only try localStorage save if not a CSV import
   if (!b._fromCSV) {
@@ -1356,6 +1357,14 @@ function updateBookingField(uid, field, val) {
     if (idx >= 0) { imported[idx][field] = val; }
     try { localStorage.setItem(`hub_${src}`, JSON.stringify(imported)); } catch(e) {}
   });
+
+  // Version 31: keep logistics changes in Turso as well as this browser.
+  if (currentStaffPin && ['_delivTime','_collectTime','_delivered','_collected','_hubNotes','status'].includes(field)) {
+    apiCall('update-booking', {
+      method: 'POST',
+      body: { source: b._source, externalId: b.id, field, value: val }
+    }).catch(err => console.warn('Turso booking update failed:', err));
+  }
 }
 
 function downloadDay(ds) {
@@ -1945,16 +1954,33 @@ function applyImport(source, bookings, label, silent) {
   if (source === 'jab') { importedJAB = bookings; }
   if (source === 'bbb') { importedBBB = bookings; }
 
-  // Save to localStorage so data persists when app is closed
+  // Keep a browser copy for offline/reload convenience.
   try {
     localStorage.setItem(`hub_${source}`, JSON.stringify(bookings));
     localStorage.setItem(`hub_${source}_label`, label);
     localStorage.setItem(`hub_${source}_time`, new Date().toISOString());
   } catch(e) { console.warn('localStorage save failed:', e); }
 
-  statusEl.textContent = `✅ ${count} bookings ready`;
-  statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
-  if (!silent) alert(`✅ ${count} bookings loaded from ${label}! Tap 🔄 Sync All when all apps are imported.`);
+  statusEl.textContent = `⏳ Saving ${count} bookings to Turso…`;
+  statusEl.style.color = '#555';
+
+  // Version 31: imports are now persisted to Turso, not only localStorage.
+  if (currentStaffPin) {
+    apiCall('save-bookings', { method: 'POST', body: { source, bookings } })
+      .then(data => {
+        statusEl.textContent = `✅ ${data.saved ?? count} bookings saved to Turso`;
+        statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
+      })
+      .catch(err => {
+        statusEl.textContent = `⚠️ Browser saved · Turso error: ${err.message}`;
+        statusEl.style.color = '#b71c1c';
+      });
+  } else {
+    statusEl.textContent = `✅ ${count} bookings saved in this browser`;
+    statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
+  }
+
+  if (!silent) alert(`✅ ${count} bookings loaded from ${label}. They are now being saved to Turso. Tap 🔄 Sync All when all apps are imported.`);
 }
 
 function loadPaste(source) {
@@ -2396,7 +2422,7 @@ function renderRoute(route, unlocated, totalKm, startAddr, opts) {
 
 
 
-// NETLIFY + TURSO ACCESS
+// RENDER + TURSO ACCESS
 const STAFF_SESSION_KEY = 'delivery_hub_staff_session_v2';
 const STAFF_PIN_SESSION_KEY = 'delivery_hub_staff_pin_v1';
 let currentStaffPin = '';
@@ -2507,7 +2533,7 @@ function inferSource(tableName, row) {
 
 function normalizeDbBooking(tableName, row, idx) {
   const source = inferSource(tableName, row);
-  const rawId = firstValue(row, ['id','booking_id','bookingid','uuid','reference','ref'], `${tableName}_${idx}`);
+  const rawId = firstValue(row, ['external_id','externalid','booking_id','bookingid','uuid','reference','ref','id'], `${tableName}_${idx}`);
   const products = firstValue(row, ['products','product','product_name','castle','castle_hired','castle_name','item','items'], '');
   const extrasRaw = firstValue(row, ['extras','add_ons','addons','extra_items'], '');
   const extras = Array.isArray(extrasRaw) ? extrasRaw : String(extrasRaw || '').split(/\||,/).map(x=>x.trim()).filter(Boolean);
