@@ -1,0 +1,35 @@
+DELIVERY DASH — RENDER DEPLOYMENT
+
+Files that must be at repository root:
+  index.html
+  server.js
+  package.json
+  render.yaml
+
+RENDER SETTINGS
+Type: Web Service
+Runtime: Node
+Build Command: npm install
+Start Command: npm start
+
+ENVIRONMENT VARIABLES
+TURSO_DATABASE_URL = your Turso database URL
+TURSO_AUTH_TOKEN = your Turso auth token
+APP_PINS = {"Carmen":"9791","Mosie":"1300","Drivers":"0987"}
+
+You may alternatively use:
+CARMEN_PIN=9791
+MOSIE_PIN=1300
+DRIVERS_PIN=0987
+
+HEALTH TEST
+After deployment open:
+https://YOUR-RENDER-URL.onrender.com/api/health
+
+A working response should look like:
+{"ok":true,"database":true,"tables":[...],"pinsConfigured":3}
+
+IMPORTANT
+- Do not use a Static Site on Render. Create a Web Service.
+- Do not put the files inside an extra subfolder unless Root Directory points to that folder.
+- Render supplies PORT automatically. server.js already listens on process.env.PORT and 0.0.0.0.
