@@ -265,6 +265,17 @@ app.all('/api', async (req, res) => {
       return res.json({ ok: true, changed });
     }
 
+    if (action === 'clear-bookings') {
+      if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST required' });
+      if (!['Carmen','Mosie'].includes(identity.name)) return res.status(403).json({ ok: false, error: 'Only Carmen or Mosie can clear all Turso bookings.' });
+      const beforeRs = await client.execute('SELECT COUNT(*) AS n FROM bookings');
+      const deleted = Number(beforeRs.rows[0]?.[0] || 0);
+      await client.execute('DELETE FROM bookings');
+      // Reset AUTOINCREMENT only when SQLite has created the sequence table.
+      try { await client.execute("DELETE FROM sqlite_sequence WHERE name='bookings'"); } catch (_) {}
+      return res.json({ ok: true, deleted });
+    }
+
     return res.status(404).json({ ok: false, error: 'Unknown action' });
   } catch (err) {
     console.error('Delivery Dash API error:', err);

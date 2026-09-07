@@ -1,53 +1,19 @@
-DELIVERY DASH 31 — RENDER + TURSO DATABASE
+DELIVERY DASH 32 — SHARED TURSO SYNC FIX
 
-WHAT VERSION 31 ADDS
-- Automatically creates the Turso `bookings` and `stock` tables if they do not exist.
-- /api/health reports schemaReady and bookingCount.
-- CSV/JSON bookings imported in Delivery Dash are saved to Turso.
-- Delivery time, collection time, delivered/collected status, hub notes and Done status sync back to Turso.
-- Browser localStorage remains as a convenience/offline copy.
+What changed:
+- Turso is now the source of truth across devices.
+- Logging in or pressing Sync DB replaces stale browser booking cache with Turso data.
+- Clear All Saved Bookings now deletes all rows from the shared Turso bookings table.
+- Only Carmen/Owner can clear all Turso bookings.
+- Clear uses two confirmations because it affects every device.
+- Stock is NOT deleted by Clear All Saved Bookings.
 
-FILES THAT MUST BE AT THE GITHUB REPOSITORY ROOT
-  index.html
-  server.js
-  package.json
-  render.yaml
+GitHub/Render update:
+1. Replace index.html, server.js, package.json and render.yaml in your GitHub repo.
+2. Commit changes.
+3. Let Render auto-deploy (or Manual Deploy > Deploy latest commit).
+4. Keep the same Render environment variables.
+5. After deploy, log in on each device and press Sync DB once. Thereafter login always loads Turso.
 
-RENDER SETTINGS
-Type: Web Service
-Runtime: Node
-Build Command: npm install
-Start Command: npm start
-
-ENVIRONMENT VARIABLES
-TURSO_DATABASE_URL = your Turso database URL
-TURSO_AUTH_TOKEN = your Turso auth token
-APP_PINS = {"Carmen":"9791","Mosie":"1300","Drivers":"0987"}
-
-You may alternatively use:
-CARMEN_PIN=9791
-MOSIE_PIN=1300
-DRIVERS_PIN=0987
-
-AFTER DEPLOY
-Open:
-https://YOUR-RENDER-URL.onrender.com/api/health
-
-Expected result after schema initialization:
-{"ok":true,"database":true,"tables":["bookings","stock"],"bookingCount":0,"pinsConfigured":3,"schemaReady":true}
-
-bookingCount will remain 0 until bookings are saved/imported into this Turso database.
-After importing bookings in Delivery Dash, refresh /api/health and bookingCount should increase.
-
-GITHUB UPDATE
-Upload/replace these four files in the same repository connected to Render:
-- index.html
-- server.js
-- package.json
-- render.yaml
-Commit the changes. If Auto-Deploy is on, Render will deploy the new commit automatically.
-
-IMPORTANT
-- Do not create a new Render Static Site. Keep using the existing Web Service.
-- Do not change your Turso URL/token if /api/health already reports database:true.
-- Do not invalidate the Turso token.
+Health test:
+https://YOUR-APP.onrender.com/api/health

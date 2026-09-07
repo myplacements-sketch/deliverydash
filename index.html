@@ -443,6 +443,23 @@
     padding:6px 9px; border-radius:20px; font-size:11px; font-weight:800; cursor:pointer;
   }
 
+  /* PACKING TAB */
+  .packing-toolbar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .packing-toolbar input { width:100%; padding:9px 10px; border:1.5px solid var(--border); border-radius:8px; font-size:13px; background:white; }
+  .pack-booking { background:white; border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:12px; overflow:hidden; border-left:4px solid var(--pink); }
+  .pack-head { padding:12px 14px; background:linear-gradient(135deg,#fff7fb,#f8f1ff); }
+  .pack-title { font-size:15px; font-weight:900; }
+  .pack-meta { font-size:11px; color:#666; margin-top:3px; line-height:1.5; }
+  .pack-section { padding:10px 14px; border-top:1px solid #f1f1f1; }
+  .pack-section-title { font-size:10px; text-transform:uppercase; letter-spacing:.5px; font-weight:900; color:#777; margin-bottom:6px; }
+  .pack-row { display:flex; align-items:flex-start; gap:9px; padding:7px 0; border-bottom:1px dashed #eee; font-size:13px; font-weight:700; }
+  .pack-row:last-child { border-bottom:none; }
+  .pack-check { width:20px; height:20px; flex:0 0 20px; accent-color:var(--pink); }
+  .pack-qty { min-width:30px; font-weight:900; color:var(--pink); }
+  .pack-note { font-size:12px; color:#555; line-height:1.55; white-space:pre-wrap; }
+  .pack-summary { background:#fff8e1; border:1.5px solid #ffe082; border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.6; margin-bottom:10px; }
+  .pack-complete { background:#e8f5e9 !important; border-left-color:#2e7d32 !important; }
+
 </style>
 </head>
 <body class="app-locked">
@@ -479,6 +496,7 @@
   <div class="tab active" onclick="showTab('dashboard',this)" data-tab="dashboard"><span class="tab-icon">🏠</span>Home</div>
   <div class="tab" onclick="showTab('weekend',this)" data-tab="weekend"><span class="tab-icon">🚚</span>Weekend</div>
   <div class="tab" onclick="showTab('route',this)" data-tab="route"><span class="tab-icon">🗺️</span>Route</div>
+  <div class="tab" onclick="showTab('packing',this)" data-tab="packing"><span class="tab-icon">📦</span>Packing</div>
   <div class="tab" onclick="showTab('calendar',this)" data-tab="calendar"><span class="tab-icon">📅</span>Calendar</div>
   <div class="tab" onclick="showTab('all',this)" data-tab="all"><span class="tab-icon">📋</span>All</div>
   <div class="tab" onclick="showTab('import',this)" data-tab="import"><span class="tab-icon">📲</span>Import</div>
@@ -543,6 +561,27 @@
       <input type="date" id="wk-to" onchange="renderWeekend()">
     </div>
     <div id="weekend-list"></div>
+  </div>
+</div>
+
+
+<!-- PACKING LIST -->
+<div class="page" id="page-packing">
+  <div style="margin-top:12px;">
+    <div class="card" style="background:linear-gradient(135deg,#fff3e0,#fff8e1);border:none;">
+      <div style="font-size:16px;font-weight:900;margin-bottom:5px;">📦 Packing List</div>
+      <div style="font-size:12px;color:#555;line-height:1.6;">Everything that must leave with each booking — main equipment, booked extras, motors/blowers and the standard setup kit. Tick items as they are physically packed.</div>
+    </div>
+    <div class="packing-toolbar">
+      <input type="date" id="pack-from" onchange="renderPacking()">
+      <input type="date" id="pack-to" onchange="renderPacking()">
+    </div>
+    <div style="display:flex;gap:7px;margin-bottom:10px;">
+      <button class="btn btn-pink" style="flex:1;" onclick="setPackingWeekend()">This Weekend</button>
+      <button class="btn btn-gray" style="flex:1;" onclick="resetPackingChecks()">Reset Ticks</button>
+    </div>
+    <div id="packing-summary"></div>
+    <div id="packing-list"></div>
   </div>
 </div>
 
@@ -1714,6 +1753,7 @@ function showTab(t, el) {
     const tab = document.querySelector(`.tab[data-tab="${t}"]`);
     if (tab) tab.classList.add('active');
   }
+  if (t === 'packing') renderPacking();
 }
 
 // IMPORT
@@ -2012,8 +2052,6 @@ function syncAll(silent = false) {
   if (importedJAB) importedJAB.forEach(b => allBookings.push({ ...b, _source: 'jab', _id: `jab_${b.id}` }));
   if (importedBBB) importedBBB.forEach(b => allBookings.push({ ...b, _source: 'bbb', _id: `bbb_${b.id}` }));
 
-  if (!allBookings.length) { alert('No bookings loaded yet. Paste at least one export first.'); return; }
-
   updateStats();
   renderDashboard();
   renderWeekend();
@@ -2021,7 +2059,14 @@ function syncAll(silent = false) {
   renderAll();
 
   const total = allBookings.length;
-  document.getElementById('header-sub').textContent = `${total} booking${total !== 1 ? 's' : ''} loaded · Tap 🔄 to refresh`;
+  document.getElementById('header-sub').textContent = total
+    ? `${total} booking${total !== 1 ? 's' : ''} loaded · Tap 🔄 to refresh`
+    : '0 bookings in Turso · Tap 🔄 to refresh';
+
+  if (!total && !silent) {
+    alert('No bookings are currently stored in Turso. Import fresh CSVs to add bookings.');
+    return;
+  }
 
   if (!silent) {
     showTab('dashboard');
@@ -2029,8 +2074,7 @@ function syncAll(silent = false) {
   }
 }
 
-function clearAllImports() {
-  if (!confirm('Clear all saved bookings from this app?')) return;
+function clearLocalBookingCache() {
   ['jj','jab','bbb'].forEach(src => {
     localStorage.removeItem(`hub_${src}`);
     localStorage.removeItem(`hub_${src}_label`);
@@ -2038,10 +2082,30 @@ function clearAllImports() {
     const el = document.getElementById(`${src}-status`);
     if (el) { el.textContent = 'Not loaded'; el.style.color = '#888'; }
   });
-  importedJJ = null; importedJAB = null; importedBBB = null;
+  importedJJ = []; importedJAB = []; importedBBB = [];
   allBookings = [];
   updateStats(); renderDashboard(); renderWeekend(); renderCalendar(); renderAll();
-  alert('Cleared. Import fresh CSVs to reload.');
+}
+
+async function clearAllImports() {
+  if (!currentStaffPin) {
+    alert('Please sign in before clearing bookings.');
+    return;
+  }
+  if (!confirm('⚠️ CLEAR ALL BOOKINGS?\n\nThis will permanently delete every booking from the shared Turso database on ALL devices. Stock will not be deleted.\n\nCarmen and Mosie can do this.')) return;
+  if (!confirm('Final confirmation: permanently delete ALL Delivery Dash bookings from Turso?')) return;
+
+  const sub = document.getElementById('header-sub');
+  if (sub) sub.textContent = 'Deleting bookings from Turso…';
+  try {
+    const data = await apiCall('clear-bookings', { method: 'POST', body: {} });
+    clearLocalBookingCache();
+    if (sub) sub.textContent = '0 bookings in Turso · shared database cleared';
+    alert(`✅ Cleared ${data.deleted || 0} booking${Number(data.deleted) === 1 ? '' : 's'} from Turso. All devices will show empty after login or Sync DB.`);
+  } catch (e) {
+    if (sub) sub.textContent = `Clear failed: ${e.message}`;
+    alert(`⚠️ Could not clear Turso: ${e.message}`);
+  }
 }
 
 function loadPersistedImports() {
@@ -2067,6 +2131,143 @@ function loadPersistedImports() {
     } catch(e) { console.warn('Failed to load persisted data for', source, e); }
   });
   return found;
+}
+
+
+// ─── PACKING LIST ─────────────────────────────────────────────────────────
+// Packing rules are deliberately conservative: booked products/extras are always
+// shown, and inflatable-type bookings also receive the standard setup/safety kit.
+function packKey(b, item) {
+  return 'dd_pack_' + encodeURIComponent((b._id || b.id || '') + '|' + item);
+}
+function packChecked(b,item) { return localStorage.getItem(packKey(b,item)) === '1'; }
+function togglePack(bid,item,checked) {
+  const b=allBookings.find(x=>String(x._id||x.id)===String(bid)); if(!b)return;
+  localStorage.setItem(packKey(b,item), checked?'1':'0');
+  renderPacking();
+}
+function resetPackingChecks(){
+  if(!confirm('Reset all packing ticks on this device?')) return;
+  Object.keys(localStorage).filter(k=>k.startsWith('dd_pack_')).forEach(k=>localStorage.removeItem(k));
+  renderPacking();
+}
+function packingQtyLabel(raw){
+  const m=String(raw||'').match(/^\s*(\d+)\s*[xX]?\s*(.*)$/);
+  return m ? {qty:m[1], name:m[2]||raw} : {qty:'1×',name:String(raw||'')};
+}
+function isInflatableProduct(name){
+  return /(castle|bouncer|jumper|slide|gladiator|soccer field|bubble house|bubble bounce|bubble tent|inflatable|playstation|crocodile|cool kids|princess|jungle)/i.test(name||'');
+}
+function explicitMotorCount(b){
+  const all=[...(Array.isArray(b.extras)?b.extras:[]), b.notes||'', b.setup||''].join(' ');
+  const m=all.match(/(\d+)\s*(?:x\s*)?(?:motors?|blowers?)/i);
+  return m ? Math.max(1,+m[1]) : null;
+}
+function packingItemsForBooking(b){
+  const product=(getCastleName(b._source,b.castleId,b)||'').trim();
+  const products=product.split(/\s+\+\s+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
+  const extras=(Array.isArray(b.extras)?b.extras:[]).map(x=>String(x).trim()).filter(Boolean);
+  const rows=[];
+  const add=(name,cat,qty='1×')=>{
+    name=String(name||'').trim(); if(!name)return;
+    const sig=(cat+'|'+name).toLowerCase();
+    if(!rows.some(r=>r.sig===sig)) rows.push({name,cat,qty,sig});
+  };
+  products.forEach(x=>add(x,'Booked equipment'));
+  extras.forEach(x=>{
+    const q=packingQtyLabel(x.replace(/^[^\w\d]+/,'').trim());
+    add(q.name,'Booked extras',q.qty);
+  });
+
+  const inflatables=products.filter(isInflatableProduct);
+  if(inflatables.length){
+    const motorCount=explicitMotorCount(b) || inflatables.length;
+    add('Blower / motor','Power & setup',motorCount+'×');
+    add('Correct power leads / extension leads','Power & setup',motorCount+'×');
+    add('Groundsheet / protective sheet where required','Setup kit');
+    add('Pegs / stakes for grass OR approved weights / sandbags for hard surface','Safety kit');
+    add('Hammer / mallet','Safety kit');
+    add('Tie-down ropes / straps','Safety kit');
+    add('Motor rain cover / weather cover','Safety kit',motorCount+'×');
+    add('Repair / emergency kit','Safety kit');
+  }
+  if(extras.some(x=>/generator/i.test(x))){
+    add('Generator','Generator kit');
+    add('Generator fuel checked / filled','Generator kit');
+    add('Generator extension lead / adaptor','Generator kit');
+  }
+  if(/bubble house|bubble bounce|bubble tent/i.test(product)){
+    add('Bubble unit tunnel / entrance pieces','Bubble setup');
+    add('Bubble blower / air equipment','Bubble setup');
+    add('Required extension leads','Bubble setup');
+  }
+  if(/soft play/i.test(product)){
+    add('All soft-play pieces for booked set','Soft play');
+    add('Soft-play floor mats','Soft play');
+    add('Ball-pit balls / accessories if included','Soft play');
+  }
+  if(/gel blaster/i.test(product+' '+extras.join(' '))){
+    add('Gel blasters / activity equipment','Activity kit');
+    add('Safety gear / goggles','Activity kit');
+    add('Ammo / gel balls as booked','Activity kit');
+  }
+  return rows;
+}
+function setPackingWeekend(){
+  const wk=getThisWeekend();
+  document.getElementById('pack-from').value=wk.sat;
+  document.getElementById('pack-to').value=wk.sun;
+  renderPacking();
+}
+function renderPacking(){
+  const fromEl=document.getElementById('pack-from'), toEl=document.getElementById('pack-to');
+  if(!fromEl||!toEl)return;
+  if(!fromEl.value){const wk=getThisWeekend();fromEl.value=wk.sat;toEl.value=wk.sun;}
+  const from=fromEl.value, to=toEl.value||from;
+  const bookings=allBookings.filter(b=>b.status!=='cancelled' && b.date && b.date>=from && b.date<=to)
+    .sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a._delivTime||'99:99').localeCompare(b._delivTime||'99:99'));
+  const list=document.getElementById('packing-list'), summary=document.getElementById('packing-summary');
+  if(!bookings.length){
+    summary.innerHTML='';
+    list.innerHTML="<div class='empty'><div class='empty-icon'>📦</div><div class='empty-text'>No deliveries in this packing range</div></div>";
+    return;
+  }
+  let total=0,done=0;
+  let out='';
+  bookings.forEach(b=>{
+    const items=packingItemsForBooking(b);
+    const complete=items.length && items.every(x=>packChecked(b,x.name));
+    total+=items.length; done+=items.filter(x=>packChecked(b,x.name)).length;
+    const bid=String(b._id||b.id||'').replace(/'/g,'');
+    out+=`<div class="pack-booking ${complete?'pack-complete':''}">
+      <div class="pack-head">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+          <div><div class="pack-title">${escHtml(b.name||'Unknown customer')}</div>
+          <div class="pack-meta">${escHtml(b.date||'')} ${b._delivTime?' • '+escHtml(b._delivTime):''} • ${escHtml(sourceLabel(b._source))}<br>${escHtml(b.addr||'No address')}</div></div>
+          <span class="badge ${complete?'badge-confirmed':'badge-pending'}">${complete?'✅ PACKED':'📦 PACK'}</span>
+        </div>
+      </div>`;
+    const cats=[...new Set(items.map(x=>x.cat))];
+    cats.forEach(cat=>{
+      out+=`<div class="pack-section"><div class="pack-section-title">${escHtml(cat)}</div>`;
+      items.filter(x=>x.cat===cat).forEach(x=>{
+        const checked=packChecked(b,x.name);
+        out+=`<label class="pack-row"><input class="pack-check" type="checkbox" ${checked?'checked':''} onchange="togglePack('${bid}',decodeURIComponent('${encodeURIComponent(x.name)}'),this.checked)">
+          <span class="pack-qty">${escHtml(x.qty)}</span><span style="${checked?'text-decoration:line-through;color:#888;':''}">${escHtml(x.name)}</span></label>`;
+      });
+      out+='</div>';
+    });
+    if(b.setup||b.notes||b.balloonColors){
+      out+='<div class="pack-section"><div class="pack-section-title">⚠️ Booking-specific packing / setup notes</div>';
+      if(b.setup) out+=`<div class="pack-note"><strong>Setup:</strong> ${escHtml(b.setup)}</div>`;
+      if(b.balloonColors) out+=`<div class="pack-note"><strong>Balloon colours:</strong> ${escHtml(b.balloonColors)}</div>`;
+      if(b.notes) out+=`<div class="pack-note"><strong>Packing notes:</strong> ${escHtml(b.notes)}</div>`;
+      out+='</div>';
+    }
+    out+='</div>';
+  });
+  summary.innerHTML=`<div class="pack-summary"><strong>${bookings.length} booking${bookings.length!==1?'s':''}</strong> to pack • <strong>${done}/${total}</strong> checklist items ticked.<br><span style="color:#777;">Booked products and extras come directly from the booking. Standard setup/safety items are added for inflatable bookings.</span></div>`;
+  list.innerHTML=out;
 }
 
 // ─── ROUTE PLANNER ─────────────────────────────────────────────────────
@@ -2583,9 +2784,11 @@ async function loadFromTurso(silent = false) {
       });
     });
 
-    importedJJ = mergeHubFields(grouped.jj, importedJJ || []);
-    importedJAB = mergeHubFields(grouped.jab, importedJAB || []);
-    importedBBB = mergeHubFields(grouped.bbb, importedBBB || []);
+    // Turso is the source of truth across devices. Never merge stale browser cache
+    // back into a fresh database load, otherwise different devices can disagree.
+    importedJJ = grouped.jj;
+    importedJAB = grouped.jab;
+    importedBBB = grouped.bbb;
 
     try {
       localStorage.setItem('hub_jj', JSON.stringify(importedJJ));
