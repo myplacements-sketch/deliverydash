@@ -607,15 +607,15 @@
     <div class="card" style="background:linear-gradient(135deg,#fce4f3,#f3e5f5);border:none;">
       <div style="font-size:15px;font-weight:800;margin-bottom:6px;">🗺️ Run Sheet</div>
       <div style="font-size:13px;color:#555;line-height:1.6;">
-        Pick a day, then type the <strong>stop number</strong> (1, 2, 3…) and the <strong>time</strong> for each delivery and collection. The list re-orders itself. When it's right, send it to your driver on WhatsApp.
+        Pick a date range, then type the <strong>stop number</strong> (1, 2, 3…) and the <strong>time</strong> for each delivery and collection. The list re-orders itself. When it's right, send it to your driver on WhatsApp.
       </div>
     </div>
 
     <div class="card">
-      <div class="form-field" style="margin-bottom:8px;"><label>📅 Day</label><input type="date" id="route-date" onchange="renderRoutePage()"></div>
+      <div class="form-field" style="margin-bottom:8px;"><label>📅 From date</label><input type="date" id="route-date" onchange="routeStartChanged()"><label>To date</label><input type="date" id="route-end" onchange="renderRoutePage()"><label style="margin-top:8px"><input type="checkbox" id="route-overdue" checked onchange="renderRoutePage()"> Include uncollected jobs from before the selected range</label></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn btn-gray" onclick="shiftRouteDay(-1)">◀ Previous day</button>
-        <button class="btn btn-gray" onclick="shiftRouteDay(1)">Next day ▶</button>
+        <button class="btn btn-gray" onclick="shiftRouteDay(-1)">◀ Previous range</button>
+        <button class="btn btn-gray" onclick="shiftRouteDay(1)">Next range ▶</button>
       </div>
     </div>
 
@@ -1781,7 +1781,7 @@ function parseCSV(text) {
     result.push(cur);
     return result;
   }
-  const headers = parseLine(lines[0]).map(h => h.trim().toLowerCase());
+  const headers = parseLine(lines[0]).map(h => h.trim().replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i].trim()) continue;
@@ -1793,6 +1793,7 @@ function parseCSV(text) {
   return rows;
 }
 
+function csvTime(row,collect){const keys=collect?['collection time','collect time','pickup time','pick up time','return time','end time','collection date time']:['delivery time','deliver time','drop off time','dropoff time','start time','event time','time','delivery date time'];for(const k of keys){const v=normTime(row[k]);if(v)return v;}return '';}
 function csvRowToBooking(row, idx) {
   // New unified export format (all 3 apps):
   // Delivery Date, Collection Date, Castle/Product Hired, Extras, Generator, Address, Phone Number, Name, Setup Notes, General Notes
@@ -1825,6 +1826,7 @@ function csvRowToBooking(row, idx) {
     notes: row['general notes'] || row['notes'] || '',
     setup: row['setup notes'] || row['setup'] || '',
     _fromCSV: true,
+    _delivTime: csvTime(row,false), _collectTime: csvTime(row,true),
     _hubNotes: '' // editable notes added in delivery hub
   };
 }
@@ -1856,8 +1858,8 @@ function unifiedRowToBooking(row, idx) {
 
   // Flexible column matching — Party Hub's exact header names for these newer
   // fields may vary slightly, so we check a few likely variants.
-  const delivTime = normTime(row['delivery time'] || row['deliver time'] || row['time'] || '');
-  const collectTime = normTime(row['collection time'] || row['collect time'] || '');
+  const delivTime = csvTime(row,false);
+  const collectTime = csvTime(row,true);
   const balloonColors = row['balloon colours'] || row['balloon colors'] || row['balloon colour'] || row['balloon color'] || '';
 
   return {
@@ -1865,8 +1867,8 @@ function unifiedRowToBooking(row, idx) {
     name: row['customer'] || row['name'] || '',
     phone: row['phone'] || '',
     addr: row['address'] || '',
-    date: row['date'] || '',
-    edate: row['end date'] || row['date'] || '',
+    date: row['delivery date'] || row['date'] || '',
+    edate: row['collection date'] || row['end date'] || row['delivery date'] || row['date'] || '',
     status: status,
     castleId: null,
     castleNameRaw: productNames.join(' + '),
@@ -2213,20 +2215,13 @@ function setStopTime(uid, type, val) {
 // ─── ROUTE TAB (run sheet) ─────────────────────────────────────────────
 function routeDate() { const el = document.getElementById('route-date'); return el ? el.value : ''; }
 
-function loadRouteDefaults() {
-  const el = document.getElementById('route-date');
-  if (el && !el.value) el.value = fmtDate(new Date());
-}
-
-function shiftRouteDay(delta) {
-  const el = document.getElementById('route-date');
-  if (!el.value) el.value = fmtDate(new Date());
-  const d = new Date(el.value + 'T00:00:00');
-  d.setDate(d.getDate() + delta);
-  el.value = fmtDate(d);
-  renderRoutePage();
-}
-
+function routeStartChanged(){const e=document.getElementById('route-end');if(!e.value||e.value<routeDate())e.value=routeDate();renderRoutePage();}
+function loadRouteDefaults(){const e=document.getElementById('route-date');if(e&&!e.value)e.value=fmtDate(new Date());const end=document.getElementById('route-end');if(end&&!end.value)end.value=e.value;}
+function shiftRouteDay(delta){loadRouteDefaults();const a=document.getElementById('route-date'),b=document.getElementById('route-end');const days=Math.max(1,Math.round((new Date(b.value+'T00:00:00')-new Date(a.value+'T00:00:00'))/86400000)+1);for(const e of [a,b]){const d=new Date(e.value+'T00:00:00');d.setDate(d.getDate()+delta*days);e.value=fmtDate(d);}renderRoutePage();}
+function routeRangeStops(from,to,overdue){const out=[];if(!from||!to||to<from)return out;allBookings.forEach(b=>{if(b.status==='cancelled'||!b.date)return;const end=b.edate||b.date;if(b.date>=from&&b.date<=to)out.push({booking:b,type:'deliver',order:b._delivOrder,time:b._delivTime||'',date:b.date});if((end>=from&&end<=to)||(overdue&&end<from&&!b._collected))out.push({booking:b,type:'collect',order:b._collectOrder,time:b._collectTime||'',date:end,overdue:end<from});});return out.sort(compareStops);}
+function selectedRouteStops(){return routeRangeStops(routeDate(),document.getElementById('route-end').value||routeDate(),document.getElementById('route-overdue').checked);}
+function routeRangeLabel(){return routeDate()+' to '+(document.getElementById('route-end').value||routeDate());}
+function exportRouteCSV(){const rows=[['Stop','Action','Scheduled Date','Business','Customer','Phone','Address','Product','Extras','Delivery Date','Delivery Time','Collection Date','Collection Time','Packing Notes','Driver Notes']];selectedRouteStops().forEach(s=>{const b=s.booking;rows.push([s.order,s.type,s.date,sourceLabel(b._source),b.name,b.phone,b.addr,getCastleName(b._source,b.castleId,b),(b.extras||[]).join(' | '),b.date,b._delivTime,b.edate||b.date,b._collectTime,b.notes,b._hubNotes]);});const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='run-sheet-'+routeDate()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function routeStopCard(s) {
   const b = s.booking;
   const uid = b._id;
@@ -2245,7 +2240,7 @@ function routeStopCard(s) {
         <span style="background:${isCollect ? '#1565c0' : '#2e7d32'};color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;">${isCollect ? '🔄 COLLECT' : '🚚 DELIVER'}</span>
       </div>
       <div style="margin-top:6px;display:flex;align-items:center;gap:8px;">
-        <span style="font-size:11px;font-weight:800;color:#e65100;">⏰ TIME</span>
+        <span style="font-size:11px;font-weight:800;color:#e65100;">${escHtml(s.date||'')} ${s.overdue?'OVERDUE':''} · TIME</span>
         <input class="stop-time" type="time" value="${escHtml(s.time)}" onchange="setStopTime('${uid}','${s.type}',this.value)">
       </div>
       <div class="book-meta">🏰 ${escHtml(product)}</div>
@@ -2273,8 +2268,8 @@ function renderRoutePage() {
   if (!el) return;
   const ds = routeDate();
   if (!ds) { el.innerHTML = ''; return; }
-  const stops = stopsForDay(ds);
-  const dayName = new Date(ds + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+  const stops = selectedRouteStops();
+  const dayName = routeRangeLabel();
 
   if (!stops.length) {
     el.innerHTML = `<div class="empty"><div class="empty-icon">🗺️</div><div class="empty-text">No deliveries or collections on ${escHtml(dayName)}</div></div>`;
@@ -2293,13 +2288,14 @@ function renderRoutePage() {
   if (unnumbered) {
     html += `<div style="font-size:12px;color:#888;text-align:center;margin:0 0 10px;">${unnumbered} stop${unnumbered !== 1 ? 's have' : ' has'} no number yet and ${unnumbered !== 1 ? 'are' : 'is'} listed last — type a number in the pink box to place ${unnumbered !== 1 ? 'them' : 'it'}.</div>`;
   }
+  html += `<button class="btn btn-blue" style="width:100%;margin-bottom:10px" onclick="exportRouteCSV()">Download CSV — both times</button>`;
   stops.forEach(s => { html += routeStopCard(s); });
   el.innerHTML = html;
 }
 
 function shareRunSheet() {
   const ds = routeDate();
-  const stops = stopsForDay(ds);
+  const stops = selectedRouteStops();
   if (!stops.length) { alert('No stops for this day.'); return; }
   const dayName = new Date(ds + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const N = '\n';
@@ -2308,7 +2304,7 @@ function shareRunSheet() {
     const b = s.booking;
     const o = orderValue(s.order);
     const extras = (Array.isArray(b.extras) ? b.extras : []).filter(Boolean);
-    m += '*' + (o === Infinity ? '–' : o) + '.* ' + (s.time ? s.time + ' · ' : '') + (s.type === 'collect' ? 'COLLECT' : 'DELIVER') + ' — ' + (b.name || 'Unknown') + N;
+    m += '*' + (o === Infinity ? '–' : o) + '.* ' + (s.date ? s.date + ' · ' : '') + (s.time ? s.time + ' · ' : '') + (s.type === 'collect' ? 'COLLECT' : 'DELIVER') + ' — ' + (b.name || 'Unknown') + N;
     m += '🏰 ' + getCastleName(b._source, b.castleId, b) + N;
     if (extras.length) m += '➕ ' + extras.join(', ') + N;
     if (b.balloonColors) m += '🎈 ' + b.balloonColors + N;
