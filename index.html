@@ -82,8 +82,8 @@
   .tabs::-webkit-scrollbar { display: none; }
   .tab {
     flex: 1;
-    min-width: 70px;
-    padding: 10px 4px;
+    min-width: 52px;
+    padding: 10px 2px;
     text-align: center;
     font-size: 11px;
     font-weight: 700;
@@ -168,10 +168,26 @@
   .logistics-btn.off-purple { background: var(--purple-light); color: var(--purple); }
   .logistics-btn.on-purple { background: var(--purple); color: white; }
 
-  /* ROUTE PLANNER */
-  .route-stop { background: white; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: flex-start; }
-  .route-stop-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--pink); color: white; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; }
-  .route-leg { text-align: center; font-size: 11px; color: #999; padding: 4px 0; }
+  /* RUN SHEET */
+  .route-stop { background: white; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: flex-start; border-left: 4px solid var(--border); }
+  .route-stop.deliver { border-left-color: var(--green); }
+  .route-stop.collect { border-left-color: var(--blue); }
+  .route-stop.done { opacity: 0.6; background: var(--green-light); }
+  .stop-num { width: 56px; flex-shrink: 0; padding: 10px 4px; text-align: center; border: 2px solid var(--pink); border-radius: 12px; font-size: 20px; font-weight: 900; color: var(--pink); outline: none; background: white; }
+  .stop-time { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 700; outline: none; background: white; }
+  .stop-time:focus, .stop-num:focus { border-color: var(--pink); }
+
+  /* FORMS (edit booking) */
+  .form-field { margin-bottom: 10px; }
+  .form-field label { display: block; font-size: 11px; font-weight: 800; color: var(--gray); text-transform: uppercase; margin-bottom: 4px; }
+  .form-field input, .form-field select, .form-field textarea { width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; background: white; }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--pink); }
+  .btn-red { background: var(--red); color: white; }
+
+  /* MESSAGES TAB */
+  .msg-day { font-size: 12px; font-weight: 800; color: var(--pink); text-transform: uppercase; letter-spacing: 0.5px; margin: 14px 0 6px; }
+  .msg-sent { display: inline-block; background: var(--green-light); color: var(--green); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; }
+  .msg-undo { background: none; border: none; color: #999; font-size: 11px; text-decoration: underline; cursor: pointer; padding: 0 4px; }
 
   .book-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
   .book-name { font-weight: 800; font-size: 15px; }
@@ -400,8 +416,6 @@
     margin-bottom: 10px;
     font-weight: 600;
   }
-
-
   /* PIN ACCESS GATE */
   body.app-locked > .header,
   body.app-locked > .tabs,
@@ -463,7 +477,6 @@
 </style>
 </head>
 <body class="app-locked">
-
 <div class="pin-gate" id="pin-gate">
   <div class="pin-card">
     <div class="pin-logo">🚚</div>
@@ -478,17 +491,20 @@
 </div>
 
 
+
+
 <div class="header">
   <div class="header-top">
     <div>
       <h1>🚚 Delivery Hub</h1>
       <div class="header-sub" id="header-sub">Loading bookings...</div>
     </div>
-    <div class="user-controls">
+        <div class="user-controls">
       <span class="user-pill" id="signed-user">🔒 Locked</span>
       <button class="sync-btn" onclick="loadFromTurso(false)">🔄 Sync DB</button>
       <button class="logout-btn" onclick="logoutUser()">Logout</button>
     </div>
+
   </div>
 </div>
 
@@ -497,6 +513,7 @@
   <div class="tab" onclick="showTab('weekend',this)" data-tab="weekend"><span class="tab-icon">🚚</span>Weekend</div>
   <div class="tab" onclick="showTab('route',this)" data-tab="route"><span class="tab-icon">🗺️</span>Route</div>
   <div class="tab" onclick="showTab('packing',this)" data-tab="packing"><span class="tab-icon">📦</span>Packing</div>
+  <div class="tab" onclick="showTab('messages',this)" data-tab="messages"><span class="tab-icon">💬</span>Messages</div>
   <div class="tab" onclick="showTab('calendar',this)" data-tab="calendar"><span class="tab-icon">📅</span>Calendar</div>
   <div class="tab" onclick="showTab('all',this)" data-tab="all"><span class="tab-icon">📋</span>All</div>
   <div class="tab" onclick="showTab('import',this)" data-tab="import"><span class="tab-icon">📲</span>Import</div>
@@ -564,7 +581,6 @@
   </div>
 </div>
 
-
 <!-- PACKING LIST -->
 <div class="page" id="page-packing">
   <div style="margin-top:12px;">
@@ -585,43 +601,50 @@
   </div>
 </div>
 
-<!-- ROUTE PLANNER -->
+<!-- ROUTE / RUN SHEET -->
 <div class="page" id="page-route">
   <div style="margin-top:12px;">
     <div class="card" style="background:linear-gradient(135deg,#fce4f3,#f3e5f5);border:none;">
-      <div style="font-size:15px;font-weight:800;margin-bottom:6px;">🗺️ Route Planner</div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px;">🗺️ Run Sheet</div>
       <div style="font-size:13px;color:#555;line-height:1.6;">
-        Builds a driving order for one day's deliveries and collections. Bookings with a set time are ordered by time first — then whatever's left is ordered to keep driving distance between stops short.
+        Pick a day, then type the <strong>stop number</strong> (1, 2, 3…) and the <strong>time</strong> for each delivery and collection. The list re-orders itself. When it's right, send it to your driver on WhatsApp.
       </div>
     </div>
 
     <div class="card">
-      <div style="font-size:11px;font-weight:800;color:var(--gray);text-transform:uppercase;margin-bottom:6px;">📅 Day to plan</div>
-      <input type="date" id="route-date" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:12px;">
-
-      <div style="font-size:11px;font-weight:800;color:var(--gray);text-transform:uppercase;margin-bottom:6px;">📍 Starting point (your warehouse / home)</div>
-      <input type="text" id="route-start" placeholder="e.g. Maple Road, Kyalami" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:10px;" onchange="saveRouteSettings()">
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div>
-          <div style="font-size:10px;font-weight:800;color:var(--gray);text-transform:uppercase;margin-bottom:4px;">🚚 Route starts</div>
-          <input type="time" id="route-start-time" value="07:00" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;" onchange="saveRouteSettings()">
-        </div>
-        <div>
-          <div style="font-size:10px;font-weight:800;color:var(--gray);text-transform:uppercase;margin-bottom:4px;">🛠️ Minutes at each stop</div>
-          <input type="number" id="route-service-min" value="20" min="0" max="180" step="5" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;" onchange="saveRouteSettings()">
-        </div>
+      <div class="form-field" style="margin-bottom:8px;"><label>📅 Day</label><input type="date" id="route-date" onchange="renderRoutePage()"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-gray" onclick="shiftRouteDay(-1)">◀ Previous day</button>
+        <button class="btn btn-gray" onclick="shiftRouteDay(1)">Next day ▶</button>
       </div>
-      <div style="margin-bottom:12px;">
-        <div style="font-size:10px;font-weight:800;color:var(--gray);text-transform:uppercase;margin-bottom:4px;">⏱️ Safety buffer per drive (traffic / loading)</div>
-        <input type="number" id="route-buffer-min" value="10" min="0" max="120" step="5" style="width:100%;padding:9px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;" onchange="saveRouteSettings()">
-      </div>
-
-      <button class="btn btn-pink" style="width:100%;padding:13px;font-size:14px;" onclick="calculateRoute()">🧭 Calculate Route & Check Times</button>
-      <div id="route-progress" style="font-size:12px;color:#888;text-align:center;margin-top:8px;"></div>
     </div>
 
     <div id="route-results"></div>
+  </div>
+</div>
+
+<!-- MESSAGES -->
+<div class="page" id="page-messages">
+  <div style="margin-top:12px;">
+    <div class="card" style="background:linear-gradient(135deg,#e8f5e9,#e3f2fd);border:none;">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px;">💬 Customer Messages</div>
+      <div style="font-size:13px;color:#555;line-height:1.6;">
+        Every customer for the week in one place. Tap <strong>Confirm Booking</strong> to open WhatsApp with the confirmation message ready to send — the customer is ticked off so you can see who's been messaged. Delivery and collection messages are here too.
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <div class="filter-chip" id="msg-chip-thisweek" onclick="setMsgRange('thisweek')">This week</div>
+      <div class="filter-chip" id="msg-chip-nextweek" onclick="setMsgRange('nextweek')">Next week</div>
+      <div class="filter-chip" id="msg-chip-next7" onclick="setMsgRange('next7')">Next 7 days</div>
+    </div>
+    <div class="date-range">
+      <input type="date" id="msg-from" onchange="msgRangeEdited()">
+      <input type="date" id="msg-to" onchange="msgRangeEdited()">
+    </div>
+
+    <div id="msg-summary"></div>
+    <div id="msg-list"></div>
   </div>
 </div>
 
@@ -729,6 +752,7 @@
     </div>
 
     <button class="btn btn-pink" style="width:100%;padding:14px;font-size:15px;border-radius:12px;margin-top:4px;" onclick="syncAll()">🔄 Sync All & Go to Dashboard</button>
+    <div id="deleted-note" class="card" style="display:none;font-size:12px;color:#666;margin-top:12px;"></div>
     <button class="btn btn-gray" style="width:100%;margin-top:8px;font-size:12px;" onclick="clearAllImports()">🗑️ Clear All Saved Bookings</button>
   </div>
 </div>
@@ -750,7 +774,7 @@ const COMPANIES = {
     phone: '0662670282',
     wa: '27662670282',
     website: 'jumpjunction-partyhire.co.za',
-    email: 'bookings@jumpjunction.co.za',
+    email: 'jumpjunctionpartyhire@gmail.com',
     tagline: 'Jumping Castle & Party Hire | JHB Northern Suburbs',
     color: '#e65100',
     emoji: '🟠',
@@ -774,7 +798,7 @@ const COMPANIES = {
     phone: '0662670282',
     wa: '27662670282',
     website: 'jumpjunction-partyhire.co.za',
-    email: 'bookings@jumpjunction.co.za',
+    email: 'jumpjunctionpartyhire@gmail.com',
     tagline: 'Bubble Houses & Party Hire | JHB',
     color: '#1b5e20',
     emoji: '🟢',
@@ -839,7 +863,8 @@ function sourceLabel(src) {
 }
 
 function fmtDate(d) {
-  return d.toISOString().split('T')[0];
+  // Local calendar date. (toISOString() is UTC and pushed South African dates back a day.)
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 }
 
 function pad(n) { return String(n).padStart(2,'0'); }
@@ -967,13 +992,7 @@ function renderWeekend() {
       if (!b.date) return false;
       const endDate = b.edate || b.date;
       return ds >= b.date && ds <= endDate;
-    }).sort((a, b) => {
-      // Sort by delivery time first, then collection time, then name
-      const timeA = a._delivTime || a._collectTime || '99:99';
-      const timeB = b._delivTime || b._collectTime || '99:99';
-      if (timeA !== timeB) return timeA.localeCompare(timeB);
-      return (a.name || '').localeCompare(b.name || '');
-    });
+    }).sort((a, b) => compareStops(weekendStop(a, ds), weekendStop(b, ds))); // stop number, then time, then name
 
     if (!dayBookings.length) return;
     totalDeliveries += dayBookings.length;
@@ -1059,6 +1078,7 @@ function weekendCard(b, num, viewDate) {
   if (phone) h += "<button class='btn btn-green btn-sm' onclick=\"callClient('" + phone + "')\">Call</button>";
   if (phone) h += "<button class='btn btn-sm' style='background:#25d366;color:white;' onclick=\"waClient('" + phone.replace(/'/g,"") + "','" + bname + "')\">WhatsApp</button>";
   if (addr)  h += "<button class='btn btn-blue btn-sm' onclick=\"mapsNav('" + addr + "')\">Navigate</button>";
+  h += "<button class='btn btn-gray btn-sm' onclick=\"openEditModal('" + bid + "')\">✏️ Edit</button>";
   h += "</div>";
   if (phone) {
     h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;'>";
@@ -1281,6 +1301,7 @@ function openModal(uid) {
       <button class="logistics-btn ${b._collected ? 'on-purple' : 'off-purple'}" onclick="markCollected('${b._id}')">${b._collected ? '✅ Collected' : '🔄 Mark Collected'}</button>
     </div>
 
+    <button class="btn btn-blue" style="width:100%;margin-top:8px;" onclick="openEditModal('${b._id}')">✏️ Edit / Delete Booking</button>
     <button onclick="closeModalBtn()" class="btn btn-gray" style="width:100%;margin-top:8px;">Close</button>
   `;
 
@@ -1320,37 +1341,26 @@ function markDelivered(uid) {
   const b = allBookings.find(x => x._id === uid);
   if (!b) return;
   b._delivered = !b._delivered;
-  // A collected booking cannot remain collected if delivery is undone.
-  if (!b._delivered && b._collected) { b._collected = false; updateBookingField(uid, '_collected', false); }
+  if(!b._delivered) updateBookingField(uid,'_collected',false);
   updateBookingField(uid, '_delivered', b._delivered);
   closeModalBtn();
-  updateStats();
-  renderDashboard();
-  renderWeekend();
-  renderCalendar();
-  renderAll();
+  refreshViews();
 }
 
 function markCollected(uid) {
   const b = allBookings.find(x => x._id === uid);
   if (!b) return;
   b._collected = !b._collected;
-  // Collection logically means it must have been delivered first.
-  if (b._collected && !b._delivered) { b._delivered = true; updateBookingField(uid, '_delivered', true); }
+  if(b._collected) updateBookingField(uid,'_delivered',true);
   updateBookingField(uid, '_collected', b._collected);
   closeModalBtn();
-  updateStats();
-  renderDashboard();
-  renderWeekend();
-  renderCalendar();
-  renderAll();
+  refreshViews();
 }
 
 function markDone(uid) {
   const b = allBookings.find(x => x._id === uid);
   if (!b) return;
-  b.status = 'done';
-  updateBookingField(uid, 'status', 'done');
+  updateBookingField(uid,'status','done');
 
   // Only try localStorage save if not a CSV import
   if (!b._fromCSV) {
@@ -1367,11 +1377,7 @@ function markDone(uid) {
   // Note: for CSV imports, done status is tracked in memory only for this session
 
   closeModalBtn();
-  updateStats();
-  renderDashboard();
-  renderWeekend();
-  renderCalendar();
-  renderAll();
+  refreshViews();
 }
 
 function updateHubNotes(uid, val) {
@@ -1389,6 +1395,8 @@ function updateBookingField(uid, field, val) {
   const b = allBookings.find(x => x._id === uid);
   if (!b) return;
   b[field] = val;
+  queueWrite("update-booking",{source:b._source,externalId:b.id,field,value:val}).catch(()=>{});
+  adoptAllIntoImports();
   ['jj','jab','bbb'].forEach(src => {
     const imported = src === 'jj' ? importedJJ : src === 'jab' ? importedJAB : importedBBB;
     if (!imported) return;
@@ -1396,14 +1404,6 @@ function updateBookingField(uid, field, val) {
     if (idx >= 0) { imported[idx][field] = val; }
     try { localStorage.setItem(`hub_${src}`, JSON.stringify(imported)); } catch(e) {}
   });
-
-  // Version 31: keep logistics changes in Turso as well as this browser.
-  if (currentStaffPin && ['_delivTime','_collectTime','_delivered','_collected','_hubNotes','status'].includes(field)) {
-    apiCall('update-booking', {
-      method: 'POST',
-      body: { source: b._source, externalId: b.id, field, value: val }
-    }).catch(err => console.warn('Turso booking update failed:', err));
-  }
 }
 
 function downloadDay(ds) {
@@ -1412,7 +1412,7 @@ function downloadDay(ds) {
     if (!b.date) return false;
     const endDate = b.edate || b.date;
     return ds >= b.date && ds <= endDate;
-  }).sort((a,b) => (a.name||'').localeCompare(b.name||''));
+  }).sort((a,b) => compareStops(weekendStop(a, ds), weekendStop(b, ds)));
 
   if (!dayBookings.length) { alert('No bookings for this day.'); return; }
 
@@ -1554,7 +1554,7 @@ function __pickSetup(uid, type, setup) {
   var fname = (b.name || "there").split(" ")[0];
   var dt = b._delivTime ? " at " + b._delivTime : "";
   var ct = b._collectTime ? " at " + b._collectTime : "";
-  var ex = (Array.isArray(b.extras) ? b.extras : []).filter(Boolean);
+  var ex = (Array.isArray(b.extras) ? b.extras : []).filter(Boolean).filter(function(e) { return String(e).indexOf("\u26A1") !== 0; });
   var N = "\n";
 
   var SETUPS = {
@@ -1743,6 +1743,7 @@ function __pickSetup(uid, type, setup) {
   window.open("https://wa.me/" + clean + "?text=" + encodeURIComponent(m), "_blank");
 }
 function showTab(t, el) {
+  if(t==='packing') renderPacking();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(tb => tb.classList.remove('active'));
   const page = document.getElementById(`page-${t}`);
@@ -1753,7 +1754,8 @@ function showTab(t, el) {
     const tab = document.querySelector(`.tab[data-tab="${t}"]`);
     if (tab) tab.classList.add('active');
   }
-  if (t === 'packing') renderPacking();
+  if (t === 'route') renderRoutePage();
+  if (t === 'messages') renderMessages();
 }
 
 // IMPORT
@@ -1810,7 +1812,7 @@ function csvRowToBooking(row, idx) {
   const collectionDate = row['collection date'] || row['end date'] || deliveryDate;
 
   return {
-    id: idx,
+    id: row['booking id'] || row['reference'] || row['id'] || [row['customer']||row['name'],row['phone'],row['date'],row['products']||row['product']].map(x=>encodeURIComponent(String(x||'')).replace(/'/g,'%27')).join('~'),
     name: row['name'] || row['customer name'] || '',
     phone: row['phone number'] || row['phone'] || '',
     addr: row['address'] || '',
@@ -1854,12 +1856,12 @@ function unifiedRowToBooking(row, idx) {
 
   // Flexible column matching — Party Hub's exact header names for these newer
   // fields may vary slightly, so we check a few likely variants.
-  const delivTime = row['delivery time'] || row['deliver time'] || row['time'] || '';
-  const collectTime = row['collection time'] || row['collect time'] || '';
+  const delivTime = normTime(row['delivery time'] || row['deliver time'] || row['time'] || '');
+  const collectTime = normTime(row['collection time'] || row['collect time'] || '');
   const balloonColors = row['balloon colours'] || row['balloon colors'] || row['balloon colour'] || row['balloon color'] || '';
 
   return {
-    id: idx,
+    id: row['booking id'] || row['reference'] || row['id'] || [row['customer']||row['name'],row['phone'],row['date'],row['products']||row['product']].map(x=>encodeURIComponent(String(x||'')).replace(/'/g,'%27')).join('~'),
     name: row['customer'] || row['name'] || '',
     phone: row['phone'] || '',
     addr: row['address'] || '',
@@ -1898,15 +1900,17 @@ function applyUnifiedImport(text, label) {
     alert('⚠️ No recognisable bookings found. Make sure this is the CSV exported from Party Hub (Bookings → Export CSV).');
     return;
   }
+  const counts = { jj: 0, jab: 0, bbb: 0 };
   ['jj', 'jab', 'bbb'].forEach(key => {
-    if (grouped[key].length) applyImport(key, grouped[key], label, true);
+    if (grouped[key].length) counts[key] = applyImport(key, grouped[key], label, true);
   });
+  const kept = counts.jj + counts.jab + counts.bbb;
 
   const statusEl = document.getElementById('unified-status');
-  statusEl.textContent = `✅ ${total} bookings sorted`;
+  statusEl.textContent = `✅ ${kept} bookings sorted`;
   statusEl.style.color = 'var(--pink)';
   document.getElementById('unified-breakdown').textContent =
-    `🟠 Jump Junction: ${grouped.jj.length}   🩷 Jump & Bubble: ${grouped.jab.length}   🟢 Bubble Bounce Bliss: ${grouped.bbb.length}` +
+    `🟠 Jump Junction: ${counts.jj}   🩷 Jump & Bubble: ${counts.jab}   🟢 Bubble Bounce Bliss: ${counts.bbb}` + (total > kept ? `  🗑️ ${total - kept} skipped (deleted earlier)` : '') +
     (unrecognised.length ? `  ⚠️ ${unrecognised.length} row(s) skipped (unknown business: ${[...new Set(unrecognised)].join(', ')})` : '');
 
   syncAll(true);
@@ -1963,23 +1967,37 @@ function bookingMatchKey(b) {
   return [(b.name || '').trim().toLowerCase(), (b.phone || '').replace(/\D/g, ''), b.date || ''].join('|');
 }
 
+const EDITABLE_FIELDS = ['name', 'phone', 'addr', 'date', 'edate', 'status', 'castleNameRaw', '_fromCSV', 'extras', 'balloonColors', 'setup', 'notes'];
+
 function mergeHubFields(newBookings, oldBookings) {
   if (!oldBookings || !oldBookings.length) return newBookings;
   const oldMap = {};
-  oldBookings.forEach(b => { oldMap[bookingMatchKey(b)] = b; });
+  // A booking edited here is still matched by the details Party Hub knows it by
+  oldBookings.forEach(b => { oldMap[b._origKey || bookingMatchKey(b)] = b; });
   return newBookings.map(b => {
     const old = oldMap[bookingMatchKey(b)];
     if (!old) return b;
-    return {
+    const merged = {
       ...b,
       _hubNotes: old._hubNotes || '',
-      // Prefer a time freshly pulled from this import (e.g. Party Hub now sends
-      // it); otherwise keep a time that was set manually in the hub before.
+      // Prefer a time freshly pulled from this import; otherwise keep one set here
       _delivTime: b._delivTime || old._delivTime || '',
       _collectTime: b._collectTime || old._collectTime || '',
+      _delivOrder: old._delivOrder !== undefined ? old._delivOrder : '',
+      _collectOrder: old._collectOrder !== undefined ? old._collectOrder : '',
       _delivered: !!old._delivered,
-      _collected: !!old._collected
+      _collected: !!old._collected,
+      _confirmSent: !!old._confirmSent
     };
+    if (old._edited) {
+      // Changes made by hand in this app win over the fresh export
+      EDITABLE_FIELDS.forEach(f => { if (old[f] !== undefined) merged[f] = old[f]; });
+      merged._delivTime = old._delivTime || merged._delivTime;
+      merged._collectTime = old._collectTime || merged._collectTime;
+      merged._edited = true;
+      merged._origKey = old._origKey;
+    }
+    return merged;
   });
 }
 
@@ -1987,6 +2005,8 @@ function applyImport(source, bookings, label, silent) {
   // Ensure each booking has a unique id
   bookings = bookings.map((b, i) => ({ ...b, id: b.id !== undefined ? b.id : i }));
   const existing = source === 'jj' ? importedJJ : source === 'jab' ? importedJAB : importedBBB;
+  const deleted = new Set(getDeletedKeys());
+  bookings = bookings.filter(b => !deleted.has(bookingMatchKey(b)));
   bookings = mergeHubFields(bookings, existing);
   const count = bookings.length;
   const statusEl = document.getElementById(`${source}-status`);
@@ -1994,33 +2014,18 @@ function applyImport(source, bookings, label, silent) {
   if (source === 'jab') { importedJAB = bookings; }
   if (source === 'bbb') { importedBBB = bookings; }
 
-  // Keep a browser copy for offline/reload convenience.
+  // Save to localStorage so data persists when app is closed
   try {
     localStorage.setItem(`hub_${source}`, JSON.stringify(bookings));
     localStorage.setItem(`hub_${source}_label`, label);
     localStorage.setItem(`hub_${source}_time`, new Date().toISOString());
   } catch(e) { console.warn('localStorage save failed:', e); }
 
-  statusEl.textContent = `⏳ Saving ${count} bookings to Turso…`;
-  statusEl.style.color = '#555';
-
-  // Version 31: imports are now persisted to Turso, not only localStorage.
-  if (currentStaffPin) {
-    apiCall('save-bookings', { method: 'POST', body: { source, bookings } })
-      .then(data => {
-        statusEl.textContent = `✅ ${data.saved ?? count} bookings saved to Turso`;
-        statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
-      })
-      .catch(err => {
-        statusEl.textContent = `⚠️ Browser saved · Turso error: ${err.message}`;
-        statusEl.style.color = '#b71c1c';
-      });
-  } else {
-    statusEl.textContent = `✅ ${count} bookings saved in this browser`;
-    statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
-  }
-
-  if (!silent) alert(`✅ ${count} bookings loaded from ${label}. They are now being saved to Turso. Tap 🔄 Sync All when all apps are imported.`);
+  statusEl.textContent = `✅ ${count} bookings ready`;
+  statusEl.style.color = source === 'jj' ? '#e65100' : source === 'jab' ? '#880e4f' : '#1b5e20';
+  if (!silent) alert(`✅ ${count} bookings loaded from ${label}! Tap 🔄 Sync All when all apps are imported.`);
+  queueWrite('save-bookings',{source,bookings:bookings.map(b=>({...b,castleNameRaw:getCastleName(source,b.castleId,b)}))}).then(()=>{statusEl.textContent='Saved to Turso: '+count;}).catch(()=>{statusEl.textContent='Save failed — retry import';});
+  return count;
 }
 
 function loadPaste(source) {
@@ -2045,46 +2050,7 @@ function loadPaste(source) {
   applyImport(source, bookings, source === 'jj' ? 'Jump Junction' : source === 'jab' ? 'Jump & Bubble' : 'Bubble Bounce Bliss');
 }
 
-function syncAll(silent = false) {
-  allBookings = [];
-
-  if (importedJJ) importedJJ.forEach(b => allBookings.push({ ...b, _source: 'jj', _id: `jj_${b.id}` }));
-  if (importedJAB) importedJAB.forEach(b => allBookings.push({ ...b, _source: 'jab', _id: `jab_${b.id}` }));
-  if (importedBBB) importedBBB.forEach(b => allBookings.push({ ...b, _source: 'bbb', _id: `bbb_${b.id}` }));
-
-  updateStats();
-  renderDashboard();
-  renderWeekend();
-  renderCalendar();
-  renderAll();
-
-  const total = allBookings.length;
-  document.getElementById('header-sub').textContent = total
-    ? `${total} booking${total !== 1 ? 's' : ''} loaded · Tap 🔄 to refresh`
-    : '0 bookings in Turso · Tap 🔄 to refresh';
-
-  if (!total && !silent) {
-    alert('No bookings are currently stored in Turso. Import fresh CSVs to add bookings.');
-    return;
-  }
-
-  if (!silent) {
-    showTab('dashboard');
-    window.scrollTo(0, 0);
-  }
-}
-
-function clearLocalBookingCache() {
-  ['jj','jab','bbb'].forEach(src => {
-    localStorage.removeItem(`hub_${src}`);
-    localStorage.removeItem(`hub_${src}_label`);
-    localStorage.removeItem(`hub_${src}_time`);
-    const el = document.getElementById(`${src}-status`);
-    if (el) { el.textContent = 'Not loaded'; el.style.color = '#888'; }
-  });
-  importedJJ = []; importedJAB = []; importedBBB = [];
-  allBookings = [];
-  updateStats(); renderDashboard(); renderWeekend(); renderCalendar(); renderAll();
+async function syncAll(silent=false) { rebuildFromImports(); refreshViews(); if(!silent){await loadFromTurso(false); showTab('dashboard');}
 }
 
 async function clearAllImports() {
@@ -2098,8 +2064,8 @@ async function clearAllImports() {
   const sub = document.getElementById('header-sub');
   if (sub) sub.textContent = 'Deleting bookings from Turso…';
   try {
-    const data = await apiCall('clear-bookings', { method: 'POST', body: {} });
-    clearLocalBookingCache();
+    const data = await queueWrite('clear-bookings', {});
+    importedJJ=[]; importedJAB=[]; importedBBB=[]; rebuildFromImports(); refreshViews(); localStorage.removeItem("hub_deleted");
     if (sub) sub.textContent = '0 bookings in Turso · shared database cleared';
     alert(`✅ Cleared ${data.deleted || 0} booking${Number(data.deleted) === 1 ? '' : 's'} from Turso. All devices will show empty after login or Sync DB.`);
   } catch (e) {
@@ -2133,24 +2099,517 @@ function loadPersistedImports() {
   return found;
 }
 
+// ─── SHARED HELPERS ────────────────────────────────────────────────────
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
-// ─── PACKING LIST ─────────────────────────────────────────────────────────
-// Packing rules are deliberately conservative: booked products/extras are always
-// shown, and inflatable-type bookings also receive the standard setup/safety kit.
-function packKey(b, item) {
-  return 'dd_pack_' + encodeURIComponent((b._id || b.id || '') + '|' + item);
+function bookingById(uid) { return allBookings.find(x => x._id === uid); }
+function navBooking(uid) { const b = bookingById(uid); if (b && b.addr) mapsNav(b.addr); }
+function callBooking(uid) { const b = bookingById(uid); if (b && b.phone) callClient(b.phone); }
+function waBooking(uid) { const b = bookingById(uid); if (b && b.phone) waClient(b.phone, b.name || ''); }
+
+// WhatsApp wants digits only, with the country code (SA numbers: 082… -> 2782…)
+function waPhone(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '27' + d.slice(1);
+  return d;
 }
-function packChecked(b,item) { return localStorage.getItem(packKey(b,item)) === '1'; }
-function togglePack(bid,item,checked) {
-  const b=allBookings.find(x=>String(x._id||x.id)===String(bid)); if(!b)return;
-  localStorage.setItem(packKey(b,item), checked?'1':'0');
+
+// Turn "8am", "08:00", "8h30", "0800", "08:00 - 10:00" into HH:MM (first time found). Unreadable -> ''.
+function normTime(t) {
+  t = String(t || '').trim().toLowerCase();
+  if (!t) return '';
+  const m = t.match(/(\d{1,2})\s*[:h.]\s*(\d{2})\s*(am|pm)?/) || t.match(/\b(\d{1,2})()\s*(am|pm)\b/) || t.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return '';
+  let h = parseInt(m[1], 10);
+  const min = m[2] ? parseInt(m[2], 10) : 0;
+  if (m[3] === 'pm' && h < 12) h += 12;
+  if (m[3] === 'am' && h === 12) h = 0;
+  if (h > 23 || min > 59) return '';
+  return pad(h) + ':' + pad(min);
+}
+
+function importedList(src) { return src === 'jj' ? importedJJ : src === 'jab' ? importedJAB : importedBBB; }
+
+function persistImported(src) {
+  try { localStorage.setItem('hub_' + src, JSON.stringify(importedList(src) || [])); } catch (e) { console.warn('save failed', e); }
+}
+
+// If bookings were only ever read straight from the other apps' storage (never imported),
+// adopt them into this app's own saved list so edits, deletes and stop numbers can stick.
+function adoptAllIntoImports() {
+  if (importedJJ || importedJAB || importedBBB) return;
+  if (!allBookings.length) return;
+  const strip = b => { const c = { ...b }; delete c._source; delete c._id; return c; };
+  importedJJ = allBookings.filter(b => b._source === 'jj').map(strip);
+  importedJAB = allBookings.filter(b => b._source === 'jab').map(strip);
+  importedBBB = allBookings.filter(b => b._source === 'bbb').map(strip);
+  ['jj', 'jab', 'bbb'].forEach(persistImported);
+}
+
+function rebuildFromImports() {
+  allBookings = [];
+  if (importedJJ) importedJJ.forEach(b => allBookings.push({ ...b, _source: 'jj', _id: `jj_${b.id}` }));
+  if (importedJAB) importedJAB.forEach(b => allBookings.push({ ...b, _source: 'jab', _id: `jab_${b.id}` }));
+  if (importedBBB) importedBBB.forEach(b => allBookings.push({ ...b, _source: 'bbb', _id: `bbb_${b.id}` }));
+}
+
+function refreshViews() {
+  updateStats();
+  renderDashboard();
+  renderWeekend();
+  renderCalendar();
+  renderAll();
+  renderRoutePage();
+  renderMessages();
   renderPacking();
+  const total = allBookings.length;
+  const h = document.getElementById('header-sub');
+  if (h) h.textContent = `${total} booking${total !== 1 ? 's' : ''} loaded · Tap 🔄 to refresh`;
 }
-function resetPackingChecks(){
-  if(!confirm('Reset all packing ticks on this device?')) return;
-  Object.keys(localStorage).filter(k=>k.startsWith('dd_pack_')).forEach(k=>localStorage.removeItem(k));
-  renderPacking();
+
+// ─── STOP ORDER (manual run sheet) ─────────────────────────────────────
+function orderValue(o) { const n = parseInt(o, 10); return Number.isFinite(n) && n > 0 ? n : Infinity; }
+
+// Numbered stops first (1, 2, 3…), then un-numbered ones by time, then by name.
+function compareStops(a, b) {
+  const oa = orderValue(a.order), ob = orderValue(b.order);
+  if (oa !== ob) return oa === Infinity ? 1 : ob === Infinity ? -1 : oa - ob;
+  const ta = a.time || '99:99', tb = b.time || '99:99';
+  if (ta !== tb) return ta.localeCompare(tb);
+  return (a.booking.name || '').localeCompare(b.booking.name || '');
 }
+
+function weekendStop(b, ds) {
+  const isDeliver = b.date === ds;
+  return { booking: b, order: isDeliver ? b._delivOrder : b._collectOrder, time: isDeliver ? (b._delivTime || '') : (b._collectTime || '') };
+}
+
+// Every delivery and collection on a day, as separate stops.
+// A same-day hire (start = end date) is both a delivery and a collection that day.
+function stopsForDay(ds) {
+  const stops = [];
+  allBookings.forEach(b => {
+    if (b.status === 'cancelled' || !b.date) return;
+    const end = b.edate || b.date;
+    if (b.date === ds) stops.push({ booking: b, type: 'deliver', order: b._delivOrder, time: b._delivTime || '' });
+    if (end === ds) stops.push({ booking: b, type: 'collect', order: b._collectOrder, time: b._collectTime || '' });
+  });
+  return stops.sort(compareStops);
+}
+
+function setStopOrder(uid, type, val) {
+  const n = parseInt(val, 10);
+  updateBookingField(uid, type === 'collect' ? '_collectOrder' : '_delivOrder', Number.isFinite(n) && n > 0 ? n : '');
+  refreshViews();
+}
+
+function setStopTime(uid, type, val) {
+  updateBookingField(uid, type === 'collect' ? '_collectTime' : '_delivTime', val);
+  refreshViews();
+}
+
+// ─── ROUTE TAB (run sheet) ─────────────────────────────────────────────
+function routeDate() { const el = document.getElementById('route-date'); return el ? el.value : ''; }
+
+function loadRouteDefaults() {
+  const el = document.getElementById('route-date');
+  if (el && !el.value) el.value = fmtDate(new Date());
+}
+
+function shiftRouteDay(delta) {
+  const el = document.getElementById('route-date');
+  if (!el.value) el.value = fmtDate(new Date());
+  const d = new Date(el.value + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  el.value = fmtDate(d);
+  renderRoutePage();
+}
+
+function routeStopCard(s) {
+  const b = s.booking;
+  const uid = b._id;
+  const isCollect = s.type === 'collect';
+  const done = isCollect ? !!b._collected : !!b._delivered;
+  const n = parseInt(s.order, 10);
+  const order = Number.isFinite(n) && n > 0 ? n : '';
+  const product = getCastleName(b._source, b.castleId, b);
+  const extras = (Array.isArray(b.extras) ? b.extras : []).filter(Boolean);
+
+  return `<div class="route-stop ${isCollect ? 'collect' : 'deliver'} ${done ? 'done' : ''}">
+    <input class="stop-num" type="number" inputmode="numeric" min="1" placeholder="#" value="${order}" onchange="setStopOrder('${uid}','${s.type}',this.value)">
+    <div style="flex:1;min-width:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-weight:800;font-size:14px;">${escHtml(b.name || 'Unknown')}</span>
+        <span style="background:${isCollect ? '#1565c0' : '#2e7d32'};color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;">${isCollect ? '🔄 COLLECT' : '🚚 DELIVER'}</span>
+      </div>
+      <div style="margin-top:6px;display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;font-weight:800;color:#e65100;">⏰ TIME</span>
+        <input class="stop-time" type="time" value="${escHtml(s.time)}" onchange="setStopTime('${uid}','${s.type}',this.value)">
+      </div>
+      <div class="book-meta">🏰 ${escHtml(product)}</div>
+      ${extras.length ? `<div class="book-meta">➕ ${escHtml(extras.join(', '))}</div>` : ''}
+      ${b.balloonColors ? `<div class="book-meta" style="color:#7C3AED;font-weight:600;">🎈 ${escHtml(b.balloonColors)}</div>` : ''}
+      <div class="book-meta">📍 ${escHtml(b.addr || 'No address')}</div>
+      <div class="book-meta">📞 ${escHtml(b.phone || 'No phone')}</div>
+      ${b.notes ? `<div class="book-meta" style="color:#555;">📦 ${escHtml(b.notes)}</div>` : ''}
+      ${b._hubNotes ? `<div class="book-meta" style="color:#880e4f;font-weight:700;">📌 ${escHtml(b._hubNotes)}</div>` : ''}
+      <div class="book-actions" style="margin-top:8px;">
+        ${b.phone ? `<button class="btn btn-green btn-sm" onclick="callBooking('${uid}')">Call</button>` : ''}
+        ${b.phone ? `<button class="btn btn-sm" style="background:#25d366;color:white;" onclick="waBooking('${uid}')">WhatsApp</button>` : ''}
+        ${b.addr ? `<button class="btn btn-blue btn-sm" onclick="navBooking('${uid}')">Navigate</button>` : ''}
+        <button class="btn btn-gray btn-sm" onclick="openEditModal('${uid}')">✏️ Edit</button>
+      </div>
+      ${isCollect
+        ? `<button class="logistics-btn ${b._collected ? 'on-purple' : 'off-purple'}" style="width:100%;margin-top:6px;" onclick="markCollected('${uid}')">${b._collected ? '✅ Collected' : '🔄 Mark Collected'}</button>`
+        : `<button class="logistics-btn ${b._delivered ? 'on-orange' : 'off-orange'}" style="width:100%;margin-top:6px;" onclick="markDelivered('${uid}')">${b._delivered ? '✅ Delivered' : '🚚 Mark Delivered'}</button>`}
+    </div>
+  </div>`;
+}
+
+function renderRoutePage() {
+  const el = document.getElementById('route-results');
+  if (!el) return;
+  const ds = routeDate();
+  if (!ds) { el.innerHTML = ''; return; }
+  const stops = stopsForDay(ds);
+  const dayName = new Date(ds + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  if (!stops.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🗺️</div><div class="empty-text">No deliveries or collections on ${escHtml(dayName)}</div></div>`;
+    return;
+  }
+
+  const delivers = stops.filter(s => s.type === 'deliver').length;
+  const collects = stops.length - delivers;
+  const unnumbered = stops.filter(s => orderValue(s.order) === Infinity).length;
+
+  let html = `<div class="card" style="text-align:center;background:linear-gradient(135deg,#e91e8c,#c2185b);color:white;">
+    <div style="font-size:18px;font-weight:900;">${escHtml(dayName)}</div>
+    <div style="font-size:12px;opacity:0.9;margin-top:2px;">🚚 ${delivers} to deliver · 🔄 ${collects} to collect</div>
+  </div>`;
+  html += `<button class="btn btn-green" style="width:100%;padding:13px;font-size:14px;margin-bottom:10px;" onclick="shareRunSheet()">📤 Send run sheet to driver (WhatsApp)</button>`;
+  if (unnumbered) {
+    html += `<div style="font-size:12px;color:#888;text-align:center;margin:0 0 10px;">${unnumbered} stop${unnumbered !== 1 ? 's have' : ' has'} no number yet and ${unnumbered !== 1 ? 'are' : 'is'} listed last — type a number in the pink box to place ${unnumbered !== 1 ? 'them' : 'it'}.</div>`;
+  }
+  stops.forEach(s => { html += routeStopCard(s); });
+  el.innerHTML = html;
+}
+
+function shareRunSheet() {
+  const ds = routeDate();
+  const stops = stopsForDay(ds);
+  if (!stops.length) { alert('No stops for this day.'); return; }
+  const dayName = new Date(ds + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const N = '\n';
+  let m = '🚚 *RUN SHEET — ' + dayName + '*' + N + N;
+  stops.forEach(s => {
+    const b = s.booking;
+    const o = orderValue(s.order);
+    const extras = (Array.isArray(b.extras) ? b.extras : []).filter(Boolean);
+    m += '*' + (o === Infinity ? '–' : o) + '.* ' + (s.time ? s.time + ' · ' : '') + (s.type === 'collect' ? 'COLLECT' : 'DELIVER') + ' — ' + (b.name || 'Unknown') + N;
+    m += '🏰 ' + getCastleName(b._source, b.castleId, b) + N;
+    if (extras.length) m += '➕ ' + extras.join(', ') + N;
+    if (b.balloonColors) m += '🎈 ' + b.balloonColors + N;
+    m += '📍 ' + (b.addr || 'No address') + N;
+    if (b.phone) m += '📞 ' + b.phone + N;
+    if (b.notes) m += '📦 ' + b.notes + N;
+    if (b._hubNotes) m += '📌 ' + b._hubNotes + N;
+    m += N;
+  });
+  window.open('https://wa.me/?text=' + encodeURIComponent(m), '_blank');
+}
+
+// ─── EDIT / DELETE ─────────────────────────────────────────────────────
+function getDeletedKeys() {
+  try { return JSON.parse(localStorage.getItem('hub_deleted') || '[]'); } catch (e) { return []; }
+}
+
+function addDeletedKey(k) {
+  const a = getDeletedKeys();
+  if (!a.includes(k)) a.push(k);
+  try { localStorage.setItem('hub_deleted', JSON.stringify(a)); } catch (e) {}
+}
+
+function updateDeletedNote() {
+  const el = document.getElementById('deleted-note');
+  if (!el) return;
+  const n = getDeletedKeys().length;
+  if (!n) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = `🗑️ ${n} deleted booking${n !== 1 ? 's are' : ' is'} skipped when you import. <button class="msg-undo" onclick="restoreDeleted()">Restore all</button>`;
+}
+
+function restoreDeleted() {
+  if (!confirm('Stop skipping deleted bookings? They will come back the next time you import.')) return;
+  try { localStorage.removeItem('hub_deleted'); } catch (e) {}
+  updateDeletedNote();
+}
+
+function locateImported(uid) {
+  adoptAllIntoImports();
+  for (const src of ['jj', 'jab', 'bbb']) {
+    const list = importedList(src);
+    if (!list) continue;
+    const idx = list.findIndex(x => `${src}_${x.id}` === uid);
+    if (idx >= 0) return { src, list, idx };
+  }
+  return null;
+}
+
+function openEditModal(uid) {
+  const b = bookingById(uid);
+  if (!b) return;
+  const product = getCastleName(b._source, b.castleId, b);
+  const extras = (Array.isArray(b.extras) ? b.extras : []).join('\n');
+  const statusOpts = ['confirmed', 'pending', 'done', 'cancelled'].map(v =>
+    `<option value="${v}" ${b.status === v ? 'selected' : ''}>${v.charAt(0).toUpperCase() + v.slice(1)}</option>`).join('');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-title">✏️ Edit Booking</div>
+    <div class="form-field"><label>Customer name</label><input id="ed-name" type="text" value="${escHtml(b.name)}"></div>
+    <div class="form-field"><label>Phone</label><input id="ed-phone" type="tel" value="${escHtml(b.phone)}"></div>
+    <div class="form-field"><label>Address</label><input id="ed-addr" type="text" value="${escHtml(b.addr)}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="form-field"><label>Delivery date</label><input id="ed-date" type="date" value="${escHtml(b.date)}"></div>
+      <div class="form-field"><label>Collection date</label><input id="ed-edate" type="date" value="${escHtml(b.edate)}"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="form-field"><label>Delivery time</label><input id="ed-dtime" type="time" value="${escHtml(normTime(b._delivTime))}"></div>
+      <div class="form-field"><label>Collection time</label><input id="ed-ctime" type="time" value="${escHtml(normTime(b._collectTime))}"></div>
+    </div>
+    <div class="form-field"><label>Status</label><select id="ed-status">${statusOpts}</select></div>
+    <div class="form-field"><label>Product(s)</label><input id="ed-product" type="text" value="${escHtml(product === 'No product' ? '' : product)}"></div>
+    <div class="form-field"><label>Extras (one per line)</label><textarea id="ed-extras" rows="3">${escHtml(extras)}</textarea></div>
+    <div class="form-field"><label>🎈 Balloon colours</label><input id="ed-balloon" type="text" value="${escHtml(b.balloonColors)}"></div>
+    <div class="form-field"><label>Setup details</label><input id="ed-setup" type="text" value="${escHtml(b.setup)}"></div>
+    <div class="form-field"><label>📦 Packing notes (team only)</label><textarea id="ed-notes" rows="3">${escHtml(b.notes)}</textarea></div>
+
+    <button class="btn btn-green" style="width:100%;padding:13px;font-size:14px;" onclick="saveBookingEdit('${b._id}')">💾 Save Changes</button>
+    <button class="btn btn-red" style="width:100%;margin-top:8px;" onclick="deleteBooking('${b._id}')">🗑️ Delete This Booking</button>
+    <button class="btn btn-gray" style="width:100%;margin-top:8px;" onclick="closeModalBtn()">Cancel</button>
+  `;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function saveBookingEdit(uid) {
+  const loc = locateImported(uid);
+  if (!loc) { alert('Could not find this booking to save.'); return; }
+  const cur = loc.list[loc.idx];
+  const val = id => (document.getElementById(id).value || '').trim();
+
+  const name = val('ed-name'), date = val('ed-date');
+  if (!name) { alert('Please enter the customer name.'); return; }
+  if (!date) { alert('Please choose the delivery date.'); return; }
+  const edate = val('ed-edate') || date;
+  if (edate < date) { alert("The collection date can't be before the delivery date."); return; }
+
+  // Remember how Party Hub identifies this booking, so a re-import still finds it
+  if (!cur._origKey) cur._origKey = bookingMatchKey(cur);
+
+  const oldProduct = getCastleName(loc.src, cur.castleId, cur);
+  const newProduct = val('ed-product');
+  if (newProduct && newProduct !== oldProduct) { cur.castleNameRaw = newProduct; cur._fromCSV = true; }
+
+  cur.name = name;
+  cur.phone = val('ed-phone');
+  cur.addr = val('ed-addr');
+  cur.date = date;
+  cur.edate = edate;
+  cur.status = val('ed-status') || cur.status;
+  cur.extras = document.getElementById('ed-extras').value.split('\n').map(x => x.trim()).filter(Boolean);
+  cur.balloonColors = val('ed-balloon');
+  cur.setup = val('ed-setup');
+  cur._delivTime = val('ed-dtime');
+  cur._collectTime = val('ed-ctime');
+  cur.notes = val('ed-notes');
+  cur._edited = true;
+  queueWrite("save-bookings",{source:loc.src,bookings:[{...cur,castleNameRaw:getCastleName(loc.src,cur.castleId,cur)}]}).catch(()=>{});
+
+  persistImported(loc.src);
+  rebuildFromImports();
+  closeModalBtn();
+  refreshViews();
+}
+
+function deleteBooking(uid) {
+  const b = bookingById(uid);
+  const loc = locateImported(uid);
+  if (!b || !loc) { alert('Could not find this booking.'); return; }
+  if (!confirm('Delete ' + (b.name || 'this booking') + '? They will be removed from the shared database. A later import may restore them.')) return;
+  const rec = loc.list[loc.idx];
+  addDeletedKey(rec._origKey || bookingMatchKey(rec));
+  queueWrite("delete-booking",{source:loc.src,externalId:rec.id}).catch(()=>{});
+  loc.list.splice(loc.idx, 1);
+  persistImported(loc.src);
+  rebuildFromImports();
+  closeModalBtn();
+  refreshViews();
+  updateDeletedNote();
+}
+
+// ─── MESSAGES TAB ──────────────────────────────────────────────────────
+function mondayOf(d) {
+  const x = new Date(d);
+  const day = x.getDay();
+  x.setDate(x.getDate() - (day === 0 ? 6 : day - 1));
+  return x;
+}
+
+function setMsgRange(kind, skipRender) {
+  const today = new Date();
+  let from, to;
+  if (kind === 'thisweek') { from = mondayOf(today); to = new Date(from); to.setDate(from.getDate() + 6); }
+  else if (kind === 'nextweek') { from = mondayOf(today); from.setDate(from.getDate() + 7); to = new Date(from); to.setDate(from.getDate() + 6); }
+  else { from = new Date(today); to = new Date(today); to.setDate(today.getDate() + 6); }
+  document.getElementById('msg-from').value = fmtDate(from);
+  document.getElementById('msg-to').value = fmtDate(to);
+  ['thisweek', 'nextweek', 'next7'].forEach(k => {
+    const el = document.getElementById('msg-chip-' + k);
+    if (el) el.classList.toggle('active', k === kind);
+  });
+  if (!skipRender) renderMessages();
+}
+
+function msgRangeEdited() {
+  ['thisweek', 'nextweek', 'next7'].forEach(k => {
+    const el = document.getElementById('msg-chip-' + k);
+    if (el) el.classList.remove('active');
+  });
+  renderMessages();
+}
+
+function messageRows() {
+  const from = document.getElementById('msg-from').value;
+  const to = document.getElementById('msg-to').value;
+  return allBookings
+    .filter(b => b.status !== 'cancelled' && b.date && b.date >= from && b.date <= to)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a._delivTime || '99:99').localeCompare(b._delivTime || '99:99') || (a.name || '').localeCompare(b.name || ''));
+}
+
+// Extras shown to customers must not include internal motor assignments
+function customerExtras(b) {
+  return (Array.isArray(b.extras) ? b.extras : []).filter(Boolean).filter(e => String(e).indexOf('⚡') !== 0);
+}
+
+function buildConfirmMessage(b) {
+  const co = COMPANIES[b._source] || COMPANIES.jab;
+  const fname = (b.name || 'there').split(' ')[0];
+  const N = '\n';
+  const longDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const product = getCastleName(b._source, b.castleId, b);
+  const ex = customerExtras(b);
+  const multiDay = b.edate && b.edate !== b.date;
+
+  let m = co.name.toUpperCase() + ' — BOOKING CONFIRMATION 🎉' + N + N;
+  m += 'Hi ' + fname + '! 👋' + N + N;
+  m += "We're getting everything ready for your event and just want to confirm your booking details:" + N + N;
+  if (multiDay) {
+    m += '📅 Delivery: ' + longDate(b.date) + (b._delivTime ? ' (approx. ' + b._delivTime + ')' : '') + N;
+    m += '📅 Collection: ' + longDate(b.edate) + (b._collectTime ? ' (approx. ' + b._collectTime + ')' : '') + N;
+  } else {
+    m += '📅 Date: ' + longDate(b.date) + N;
+    if (b._delivTime) m += '⏰ Delivery: approx. ' + b._delivTime + N;
+    if (b._collectTime) m += '⏰ Collection: approx. ' + b._collectTime + N;
+  }
+  if (product && product !== 'No product') m += '🏰 Booking: ' + product + N;
+  if (ex.length) m += '➕ Extras: ' + ex.join(', ') + N;
+  if (b.balloonColors) m += '🎈 Balloon colours: ' + b.balloonColors + N;
+  if (b.addr) m += '📍 Address: ' + b.addr + N;
+  m += N + 'Please reply to confirm that everything above is correct, or let us know if anything needs to change. 😊' + N + N;
+  m += 'Thank you for choosing ' + co.name + '! 🌟' + N + N;
+  m += '📞 ' + co.phone + N;
+  m += '🌐 www.' + co.website + N;
+  return m;
+}
+
+function sendConfirm(uid) {
+  const b = bookingById(uid);
+  if (!b || !b.phone) { alert('No phone number for this booking.'); return; }
+  window.open('https://wa.me/' + waPhone(b.phone) + '?text=' + encodeURIComponent(buildConfirmMessage(b)), '_blank');
+  updateBookingField(uid, '_confirmSent', true);
+  renderMessages();
+}
+
+function unmarkConfirm(uid) {
+  updateBookingField(uid, '_confirmSent', false);
+  renderMessages();
+}
+
+function msgNextUnsent() {
+  const next = messageRows().find(b => b.phone && !b._confirmSent);
+  if (!next) { alert('Everyone in this date range with a phone number has been messaged. ✅'); return; }
+  sendConfirm(next._id);
+}
+
+function messageRowHtml(b) {
+  const uid = b._id;
+  const product = getCastleName(b._source, b.castleId, b);
+  const sent = !!b._confirmSent;
+  const times = [b._delivTime ? 'Deliver ' + b._delivTime : '', b._collectTime ? 'Collect ' + b._collectTime : ''].filter(Boolean).join(' · ');
+  return `<div class="book-card ${b.status}">
+    <div class="book-header"><div>
+      <div class="book-name">${escHtml(b.name || 'Unknown')}</div>
+      <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+        <span class="src-badge src-${b._source}">${sourceLabel(b._source)}</span>
+        <span class="badge badge-${b.status}">${b.status}</span>
+        ${sent ? `<span class="msg-sent">✅ Confirmation sent</span><button class="msg-undo" onclick="unmarkConfirm('${uid}')">undo</button>` : ''}
+      </div>
+    </div></div>
+    <div class="book-meta">🏰 ${escHtml(product)}</div>
+    ${times ? `<div class="book-meta">⏰ ${escHtml(times)}</div>` : ''}
+    <div class="book-meta">📞 ${escHtml(b.phone || 'No phone')}</div>
+    ${b.phone ? `
+      <button class="btn ${sent ? 'btn-gray' : 'btn-green'}" style="width:100%;padding:12px;font-size:13px;font-weight:800;margin-top:8px;" onclick="sendConfirm('${uid}')">${sent ? '✅ Send Confirmation Again' : '✅ Confirm Booking'}</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <button class="btn btn-sm" style="background:linear-gradient(135deg,#2e7d32,#43a047);color:white;font-weight:800;padding:9px 6px;" onclick="sendDirectWA('${uid}','delivery')">🚚 Delivery Msg</button>
+        <button class="btn btn-sm" style="background:linear-gradient(135deg,#1565c0,#1976d2);color:white;font-weight:800;padding:9px 6px;" onclick="sendDirectWA('${uid}','collection')">🔄 Collection Msg</button>
+      </div>`
+    : `<div class="book-meta" style="color:var(--red);font-weight:700;">No phone number — tap Edit to add one</div>`}
+    <button class="btn btn-gray btn-sm" style="margin-top:6px;" onclick="openEditModal('${uid}')">✏️ Edit</button>
+  </div>`;
+}
+
+function renderMessages() {
+  const listEl = document.getElementById('msg-list');
+  if (!listEl) return;
+  if (!document.getElementById('msg-from').value || !document.getElementById('msg-to').value) {
+    const dow = new Date().getDay(); // Fri/Sat/Sun -> plan next week, otherwise this week
+    setMsgRange(dow === 0 || dow >= 5 ? 'nextweek' : 'thisweek', true);
+  }
+  const rows = messageRows();
+  const summaryEl = document.getElementById('msg-summary');
+
+  if (!rows.length) {
+    summaryEl.innerHTML = '';
+    listEl.innerHTML = `<div class="empty"><div class="empty-icon">💬</div><div class="empty-text">No bookings in this date range</div><div class="empty-sub">Try "Next week" or change the dates above</div></div>`;
+    return;
+  }
+
+  const sent = rows.filter(b => b._confirmSent).length;
+  const toSend = rows.filter(b => b.phone && !b._confirmSent).length;
+  summaryEl.innerHTML = `<div class="card" style="text-align:center;">
+    <div style="font-size:15px;font-weight:800;">${rows.length} booking${rows.length !== 1 ? 's' : ''} · ✅ ${sent} messaged · ⏳ ${toSend} still to message</div>
+    ${toSend ? `<button class="btn btn-pink" style="width:100%;margin-top:10px;padding:12px;" onclick="msgNextUnsent()">➡️ Open next unmessaged customer</button>` : ''}
+  </div>`;
+
+  let html = '';
+  let lastDay = '';
+  rows.forEach(b => {
+    if (b.date !== lastDay) {
+      lastDay = b.date;
+      html += `<div class="msg-day">${escHtml(new Date(b.date + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>`;
+    }
+    html += messageRowHtml(b);
+  });
+  listEl.innerHTML = html;
+}
+
+
+function packChecked(b,item){return !!(b._packChecks||{})[item];}
+function togglePack(id,item,checked){const b=bookingById(id);if(!b)return;updateBookingField(id,'_packChecks',{...(b._packChecks||{}),[item]:checked});renderPacking();}
+function resetPackingChecks(){if(!confirm('Reset packing ticks for all bookings on all devices?'))return;allBookings.forEach(b=>updateBookingField(b._id,'_packChecks',{}));renderPacking();}
 function packingQtyLabel(raw){
   const m=String(raw||'').match(/^\s*(\d+)\s*[xX]?\s*(.*)$/);
   return m ? {qty:m[1], name:m[2]||raw} : {qty:'1×',name:String(raw||'')};
@@ -2165,7 +2624,7 @@ function explicitMotorCount(b){
 }
 function packingItemsForBooking(b){
   const product=(getCastleName(b._source,b.castleId,b)||'').trim();
-  const products=product.split(/\s+\+\s+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
+  const products=(product==='No product'?'':product).split(/\s+\+\s+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
   const extras=(Array.isArray(b.extras)?b.extras:[]).map(x=>String(x).trim()).filter(Boolean);
   const rows=[];
   const add=(name,cat,qty='1×')=>{
@@ -2215,14 +2674,14 @@ function packingItemsForBooking(b){
 }
 function setPackingWeekend(){
   const wk=getThisWeekend();
-  document.getElementById('pack-from').value=wk.sat;
+  document.getElementById('pack-from').value=fmtDate(new Date(new Date(wk.sat+'T00:00:00').getTime()-86400000));
   document.getElementById('pack-to').value=wk.sun;
   renderPacking();
 }
 function renderPacking(){
   const fromEl=document.getElementById('pack-from'), toEl=document.getElementById('pack-to');
   if(!fromEl||!toEl)return;
-  if(!fromEl.value){const wk=getThisWeekend();fromEl.value=wk.sat;toEl.value=wk.sun;}
+  if(!fromEl.value){const wk=getThisWeekend();fromEl.value=fmtDate(new Date(new Date(wk.sat+'T00:00:00').getTime()-86400000));toEl.value=wk.sun;}
   const from=fromEl.value, to=toEl.value||from;
   const bookings=allBookings.filter(b=>b.status!=='cancelled' && b.date && b.date>=from && b.date<=to)
     .sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a._delivTime||'99:99').localeCompare(b._delivTime||'99:99'));
@@ -2236,9 +2695,9 @@ function renderPacking(){
   let out='';
   bookings.forEach(b=>{
     const items=packingItemsForBooking(b);
-    const complete=items.length && items.every(x=>packChecked(b,x.name));
-    total+=items.length; done+=items.filter(x=>packChecked(b,x.name)).length;
-    const bid=String(b._id||b.id||'').replace(/'/g,'');
+    const complete=items.length && items.every(x=>packChecked(b,x.sig+'|'+x.qty));
+    total+=items.length; done+=items.filter(x=>packChecked(b,x.sig+'|'+x.qty)).length;
+    const bid=encodeURIComponent(String(b._id||b.id||'')).replace(/'/g,'%27');
     out+=`<div class="pack-booking ${complete?'pack-complete':''}">
       <div class="pack-head">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
@@ -2251,16 +2710,17 @@ function renderPacking(){
     cats.forEach(cat=>{
       out+=`<div class="pack-section"><div class="pack-section-title">${escHtml(cat)}</div>`;
       items.filter(x=>x.cat===cat).forEach(x=>{
-        const checked=packChecked(b,x.name);
-        out+=`<label class="pack-row"><input class="pack-check" type="checkbox" ${checked?'checked':''} onchange="togglePack('${bid}',decodeURIComponent('${encodeURIComponent(x.name)}'),this.checked)">
+        const checked=packChecked(b,x.sig+'|'+x.qty);
+        out+=`<label class="pack-row"><input class="pack-check" type="checkbox" ${checked?'checked':''} onchange="togglePack(decodeURIComponent('${bid}'),decodeURIComponent('${encodeURIComponent(x.sig+'|'+x.qty).replace(/'/g,'%27')}'),this.checked)">
           <span class="pack-qty">${escHtml(x.qty)}</span><span style="${checked?'text-decoration:line-through;color:#888;':''}">${escHtml(x.name)}</span></label>`;
       });
       out+='</div>';
     });
-    if(b.setup||b.notes||b.balloonColors){
+    if(b.setup||b.notes||b.balloonColors||b._hubNotes){
       out+='<div class="pack-section"><div class="pack-section-title">⚠️ Booking-specific packing / setup notes</div>';
       if(b.setup) out+=`<div class="pack-note"><strong>Setup:</strong> ${escHtml(b.setup)}</div>`;
       if(b.balloonColors) out+=`<div class="pack-note"><strong>Balloon colours:</strong> ${escHtml(b.balloonColors)}</div>`;
+      if(b._hubNotes) out+=`<div class="pack-note">${escHtml(b._hubNotes)}</div>`;
       if(b.notes) out+=`<div class="pack-note"><strong>Packing notes:</strong> ${escHtml(b.notes)}</div>`;
       out+='</div>';
     }
@@ -2270,360 +2730,13 @@ function renderPacking(){
   list.innerHTML=out;
 }
 
-// ─── ROUTE PLANNER ─────────────────────────────────────────────────────
-// Plans actual delivery/collection stops for one date. Road travel times and
-// distances come from OSRM after addresses are geocoded with OpenStreetMap's
-// Nominatim service. Waze remains the driver navigation app.
-//
-// IMPORTANT: road-time estimates here are planning estimates, not live Waze
-// traffic ETAs. The configurable safety buffer is deliberately added to every
-// drive leg so fixed booking times can be checked for clashes conservatively.
 
-function saveRouteStart() { saveRouteSettings(); }
-
-function saveRouteSettings() {
-  const vals = {
-    addr: (document.getElementById('route-start') || {}).value || '',
-    start: (document.getElementById('route-start-time') || {}).value || '07:00',
-    service: (document.getElementById('route-service-min') || {}).value || '20',
-    buffer: (document.getElementById('route-buffer-min') || {}).value || '10'
-  };
-  try { localStorage.setItem('route_settings', JSON.stringify(vals)); } catch(e) {}
-  try { localStorage.setItem('route_start_addr', vals.addr.trim()); } catch(e) {}
+let pendingWrites = Promise.resolve();
+function queueWrite(action, body) {
+ const job = pendingWrites.then(()=>apiCall(action,{method:'POST',body}));
+ pendingWrites = job.catch(e=>{alert('Database save failed: '+e.message);});
+ return job;
 }
-
-function loadRouteDefaults() {
-  const dateEl = document.getElementById('route-date');
-  const startEl = document.getElementById('route-start');
-  const startTimeEl = document.getElementById('route-start-time');
-  const serviceEl = document.getElementById('route-service-min');
-  const bufferEl = document.getElementById('route-buffer-min');
-  if (dateEl && !dateEl.value) dateEl.value = fmtDate(new Date());
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem('route_settings') || 'null'); } catch(e) {}
-  if (startEl) {
-    let legacy = '';
-    try { legacy = localStorage.getItem('route_start_addr') || ''; } catch(e) {}
-    startEl.value = (saved && saved.addr) || legacy;
-  }
-  if (startTimeEl) startTimeEl.value = (saved && saved.start) || '07:00';
-  if (serviceEl) serviceEl.value = (saved && saved.service) || '20';
-  if (bufferEl) bufferEl.value = (saved && saved.buffer) || '10';
-}
-
-function timeToMinutes(t) {
-  if (!/^\d{2}:\d{2}$/.test(t || '')) return null;
-  const [h,m] = t.split(':').map(Number);
-  if (h > 23 || m > 59) return null;
-  return h * 60 + m;
-}
-
-function minutesToTime(mins) {
-  mins = Math.max(0, Math.round(mins));
-  const h = Math.floor(mins / 60) % 24;
-  const m = mins % 60;
-  return pad(h) + ':' + pad(m);
-}
-
-function escHtml(v) {
-  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function haversineKm(a, b) {
-  const R = 6371;
-  const dLat = (b.lat - a.lat) * Math.PI / 180;
-  const dLng = (b.lng - a.lng) * Math.PI / 180;
-  const lat1 = a.lat * Math.PI / 180, lat2 = b.lat * Math.PI / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.asin(Math.sqrt(h));
-}
-
-async function geocodeAddress(addr) {
-  const clean = (addr || '').trim();
-  if (!clean) return null;
-  const cacheKey = 'geo_' + clean.toLowerCase();
-  try {
-    const cached = localStorage.getItem(cacheKey);
-    if (cached) return { ...JSON.parse(cached), _cached: true };
-  } catch(e) {}
-
-  try {
-    const q = /south africa|gauteng|johannesburg|pretoria/i.test(clean) ? clean : clean + ', Gauteng, South Africa';
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=za&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { headers: { 'Accept-Language': 'en-ZA,en' } });
-    if (!res.ok) throw new Error('Geocoder HTTP ' + res.status);
-    const data = await res.json();
-    if (data && data[0]) {
-      const coord = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), display: data[0].display_name || clean };
-      try { localStorage.setItem(cacheKey, JSON.stringify(coord)); } catch(e) {}
-      return { ...coord, _cached: false };
-    }
-  } catch(e) { console.warn('Geocode failed for', clean, e); }
-  return null;
-}
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-async function getRoadMatrix(coords) {
-  if (!coords.length) return null;
-  if (coords.length === 1) return { durations:[[0]], distances:[[0]], source:'none' };
-  try {
-    const coordStr = coords.map(c => `${c.lng},${c.lat}`).join(';');
-    const url = `https://router.project-osrm.org/table/v1/driving/${coordStr}?annotations=duration,distance`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('Routing HTTP ' + res.status);
-    const data = await res.json();
-    if (data.code !== 'Ok' || !data.durations || !data.distances) throw new Error(data.message || 'No route matrix');
-    return { durations:data.durations, distances:data.distances, source:'osrm' };
-  } catch(e) {
-    console.warn('Road matrix failed, using conservative straight-line estimate', e);
-    const durations = coords.map(a => coords.map(b => {
-      const km = haversineKm(a,b);
-      return km === 0 ? 0 : (km / 35) * 3600; // fallback average urban speed
-    }));
-    const distances = coords.map(a => coords.map(b => haversineKm(a,b) * 1000 * 1.25));
-    return { durations, distances, source:'fallback' };
-  }
-}
-
-function matrixTravel(matrix, fromIndex, toIndex, bufferMin) {
-  if (fromIndex == null || toIndex == null) return { min:0, km:0 };
-  const sec = matrix.durations[fromIndex] && matrix.durations[fromIndex][toIndex];
-  const metres = matrix.distances[fromIndex] && matrix.distances[fromIndex][toIndex];
-  const baseMin = Number.isFinite(sec) ? Math.ceil(sec / 60) : 0;
-  return { min: baseMin + bufferMin, baseMin, km: Number.isFinite(metres) ? metres / 1000 : 0 };
-}
-
-function buildSmartOrder(stops, matrix, startIndex, startMin, serviceMin, bufferMin) {
-  const remaining = stops.slice();
-  const route = [];
-  let currentIdx = startIndex;
-  let clock = startMin;
-
-  while (remaining.length) {
-    const timed = remaining.filter(s => s.fixedMin != null).sort((a,b) => a.fixedMin - b.fixedMin);
-    const deadline = timed[0] || null;
-    const untimed = remaining.filter(s => s.fixedMin == null);
-    let chosen = null;
-
-    if (deadline && untimed.length) {
-      const feasible = untimed.map(s => {
-        const toCandidate = matrixTravel(matrix, currentIdx, s.matrixIndex, bufferMin).min;
-        const candidateToDeadline = matrixTravel(matrix, s.matrixIndex, deadline.matrixIndex, bufferMin).min;
-        const finishCandidate = clock + toCandidate + serviceMin;
-        const deadlineArrival = finishCandidate + candidateToDeadline;
-        return { s, toCandidate, deadlineArrival };
-      }).filter(x => x.deadlineArrival <= deadline.fixedMin)
-        .sort((a,b) => a.toCandidate - b.toCandidate);
-      if (feasible.length) chosen = feasible[0].s;
-    }
-
-    if (!chosen && deadline) chosen = deadline;
-    if (!chosen) {
-      chosen = untimed.slice().sort((a,b) =>
-        matrixTravel(matrix, currentIdx, a.matrixIndex, bufferMin).min -
-        matrixTravel(matrix, currentIdx, b.matrixIndex, bufferMin).min
-      )[0];
-    }
-
-    const travel = matrixTravel(matrix, currentIdx, chosen.matrixIndex, bufferMin);
-    const arrival = clock + travel.min;
-    let serviceStart = arrival;
-    let lateBy = 0;
-    let waitMin = 0;
-    if (chosen.fixedMin != null) {
-      if (arrival > chosen.fixedMin) lateBy = arrival - chosen.fixedMin;
-      else { waitMin = chosen.fixedMin - arrival; serviceStart = chosen.fixedMin; }
-    }
-    const depart = serviceStart + serviceMin;
-    chosen.travel = travel;
-    chosen.arrivalMin = arrival;
-    chosen.serviceStartMin = serviceStart;
-    chosen.departMin = depart;
-    chosen.lateBy = lateBy;
-    chosen.waitMin = waitMin;
-    route.push(chosen);
-    remaining.splice(remaining.indexOf(chosen), 1);
-    currentIdx = chosen.matrixIndex;
-    clock = depart;
-  }
-  return route;
-}
-
-async function calculateRoute() {
-  const ds = document.getElementById('route-date').value;
-  const startAddr = document.getElementById('route-start').value.trim();
-  const startTime = document.getElementById('route-start-time').value || '07:00';
-  const serviceMin = Math.max(0, parseInt(document.getElementById('route-service-min').value || '20', 10));
-  const bufferMin = Math.max(0, parseInt(document.getElementById('route-buffer-min').value || '10', 10));
-  const progressEl = document.getElementById('route-progress');
-  const resultsEl = document.getElementById('route-results');
-  if (!ds) { alert('Pick a date first.'); return; }
-  if (!startAddr) { alert('Add your warehouse / starting address so travel times can be checked properly.'); return; }
-  const startMin = timeToMinutes(startTime);
-  if (startMin == null) { alert('Choose a valid route start time.'); return; }
-  saveRouteSettings();
-
-  // Only create real movements for the chosen day. Same-day hires correctly
-  // create TWO stops (delivery + collection) when a collection leg exists.
-  const dayBookings = allBookings.filter(b => b.status !== 'cancelled' && b.addr && (b.date === ds || b.edate === ds));
-  let stops = [];
-  dayBookings.forEach(b => {
-    if (b.date === ds) stops.push({ booking:b, type:'deliver', time:b._delivTime || '', fixedMin:timeToMinutes(b._delivTime || '') });
-    if (b.edate === ds) {
-      // Avoid adding a duplicate collection only when the source has no collection signal at all.
-      const hasCollectionSignal = b.edate !== b.date || !!b._collectTime;
-      if (hasCollectionSignal) stops.push({ booking:b, type:'collect', time:b._collectTime || '', fixedMin:timeToMinutes(b._collectTime || '') });
-    }
-  });
-
-  if (!stops.length) {
-    resultsEl.innerHTML = `<div class="empty"><div class="empty-icon">🗺️</div><div class="empty-text">No delivery or collection stops for this day</div></div>`;
-    return;
-  }
-
-  resultsEl.innerHTML = '';
-  progressEl.textContent = `📍 Checking starting address...`;
-  const startCoord = await geocodeAddress(startAddr);
-  if (!startCoord) {
-    progressEl.textContent = '';
-    resultsEl.innerHTML = `<div class="card" style="border-left:4px solid var(--red);"><strong>⚠️ Starting address could not be found.</strong><div style="font-size:12px;margin-top:5px;">Use a fuller address with suburb and city, then calculate again.</div></div>`;
-    return;
-  }
-  if (!startCoord._cached) await sleep(1100);
-
-  const located = [];
-  const unlocated = [];
-  const addressCache = new Map();
-  for (let i = 0; i < stops.length; i++) {
-    progressEl.textContent = `📍 Checking address ${i + 1} of ${stops.length}...`;
-    const key = (stops[i].booking.addr || '').trim().toLowerCase();
-    let coord = addressCache.get(key);
-    if (!coord) {
-      coord = await geocodeAddress(stops[i].booking.addr);
-      if (coord) addressCache.set(key, coord);
-      if (coord && !coord._cached) await sleep(1100); // Nominatim public policy: max 1 request/sec
-    }
-    if (coord) { stops[i].coord = coord; located.push(stops[i]); }
-    else unlocated.push(stops[i]);
-  }
-
-  if (!located.length) {
-    progressEl.textContent = '';
-    renderRoute([], unlocated, 0, startAddr, { startTime, serviceMin, bufferMin, matrixSource:'none' });
-    return;
-  }
-
-  progressEl.textContent = '🚗 Calculating road travel times...';
-  const coords = [startCoord, ...located.map(s => s.coord)];
-  located.forEach((s,i) => s.matrixIndex = i + 1);
-  const matrix = await getRoadMatrix(coords);
-  const route = buildSmartOrder(located, matrix, 0, startMin, serviceMin, bufferMin);
-  const totalKm = route.reduce((sum,s) => sum + (s.travel ? s.travel.km : 0), 0);
-
-  progressEl.textContent = '';
-  renderRoute(route, unlocated, totalKm, startAddr, { startTime, serviceMin, bufferMin, matrixSource:matrix.source });
-}
-
-function routeStopLabel(type) {
-  if (type === 'collect') return { text: '🔄 Collect', color: '#1565c0' };
-  return { text: '🚚 Deliver', color: '#2e7d32' };
-}
-
-function mapsNav(addr, lat, lng) {
-  // Waze Deep Link. Coordinates are preferred when the planner has already
-  // geocoded the stop; otherwise Waze searches the full address.
-  let url;
-  if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
-    url = `https://waze.com/ul?ll=${encodeURIComponent(lat + ',' + lng)}&navigate=yes&utm_source=delivery_hub`;
-  } else {
-    url = `https://waze.com/ul?q=${encodeURIComponent(addr)}&navigate=yes&utm_source=delivery_hub`;
-  }
-  window.open(url, '_blank');
-}
-
-function renderRoute(route, unlocated, totalKm, startAddr, opts) {
-  const resultsEl = document.getElementById('route-results');
-  opts = opts || {};
-  const clashes = route.filter(s => s.lateBy > 0);
-  let html = '';
-
-  html += `<div class="card" style="text-align:center;background:linear-gradient(135deg,#e91e8c,#c2185b);color:white;">
-    <div style="font-size:24px;font-weight:900;">${route.length} stop${route.length !== 1 ? 's' : ''} · ~${totalKm.toFixed(1)} km</div>
-    <div style="font-size:12px;opacity:0.95;margin-top:3px;">Starts ${escHtml(opts.startTime || '')} · ${opts.serviceMin || 0} min/stop · ${opts.bufferMin || 0} min drive buffer</div>
-    <div style="font-size:10px;opacity:0.8;margin-top:4px;">Road estimates: ${opts.matrixSource === 'osrm' ? 'OSRM / OpenStreetMap' : 'fallback estimate'} · Navigation: Waze</div>
-  </div>`;
-
-  if (clashes.length) {
-    html += `<div class="card" style="border-left:5px solid var(--red);background:var(--red-light);">
-      <div style="font-weight:900;color:var(--red);font-size:15px;">⚠️ ${clashes.length} TIME CLASH${clashes.length !== 1 ? 'ES' : ''}</div>
-      <div style="font-size:12px;color:#7f1d1d;margin-top:5px;line-height:1.5;">This route cannot reach every fixed booking time with the current start time, stop duration and safety buffer. Change a booking time, leave earlier, reduce stop time, or use another vehicle/driver.</div>
-    </div>`;
-  } else if (route.length) {
-    html += `<div class="card" style="border-left:5px solid var(--green);background:var(--green-light);">
-      <div style="font-weight:900;color:var(--green);">✅ No calculated time clashes</div>
-      <div style="font-size:11px;color:#356b3a;margin-top:4px;">All fixed times are reachable using the planning estimate plus your safety buffer.</div>
-    </div>`;
-  }
-
-  route.forEach((s, i) => {
-    const b = s.booking;
-    const label = routeStopLabel(s.type);
-    const safeAddr = escHtml(b.addr || '');
-    const safeName = escHtml(b.name || 'Unknown');
-    const phone = String(b.phone || '').replace(/[^0-9+]/g,'');
-    const navAddr = encodeURIComponent(b.addr || '').replace(/'/g, '%27');
-    const navName = encodeURIComponent(b.name || 'there').replace(/'/g, '%27');
-    const fixed = s.fixedMin != null ? minutesToTime(s.fixedMin) : '';
-    const eta = minutesToTime(s.arrivalMin);
-    const start = minutesToTime(s.serviceStartMin);
-    const depart = minutesToTime(s.departMin);
-    const statusHtml = s.lateBy > 0
-      ? `<span style="background:var(--red);color:white;font-size:10px;font-weight:900;padding:3px 8px;border-radius:10px;">⚠️ ${s.lateBy} MIN LATE</span>`
-      : fixed ? `<span style="background:var(--green);color:white;font-size:10px;font-weight:900;padding:3px 8px;border-radius:10px;">✅ ON TIME</span>` : '';
-
-    if (s.travel) {
-      html += `<div class="route-leg">↓ ~${s.travel.km.toFixed(1)} km · ${s.travel.baseMin} min drive + ${opts.bufferMin || 0} min buffer</div>`;
-    }
-
-    html += `<div class="route-stop" style="${s.lateBy > 0 ? 'border:2px solid var(--red);' : ''}">
-      <div class="route-stop-num">${i + 1}</div>
-      <div style="flex:1;min-width:0;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span style="font-weight:800;font-size:14px;">${safeName}</span>
-          <span style="background:${label.color};color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;">${label.text}</span>
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;align-items:center;">${statusHtml}
-          ${fixed ? `<span style="font-size:11px;font-weight:800;color:#e65100;">Booked ${fixed}</span>` : `<span style="font-size:11px;color:#777;">Flexible time</span>`}
-        </div>
-        <div style="font-size:12px;margin-top:6px;"><strong>ETA ${eta}</strong> · Work ${start}–${depart}${s.waitMin ? ` · wait ${s.waitMin} min` : ''}</div>
-        <div style="font-size:12px;color:#555;margin-top:3px;overflow-wrap:anywhere;">📍 ${safeAddr}</div>
-        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-          ${phone ? `<button class="btn btn-green btn-sm" onclick="callClient('${phone}')">Call</button>` : ''}
-          ${phone ? `<button class="btn btn-sm" style="background:#25d366;color:white;" onclick="waClient('${phone}',decodeURIComponent('${navName}'))">WhatsApp</button>` : ''}
-          <button class="btn btn-blue btn-sm" onclick="mapsNav(decodeURIComponent('${navAddr}'),${Number(s.coord.lat)},${Number(s.coord.lng)})">🚙 Open Waze</button>
-        </div>
-      </div>
-    </div>`;
-  });
-
-  if (unlocated.length) {
-    html += `<div class="card" style="border-left:4px solid var(--red);">
-      <div style="font-weight:800;font-size:13px;color:var(--red);margin-bottom:6px;">⚠️ Couldn't locate ${unlocated.length} stop${unlocated.length !== 1 ? 's' : ''}</div>
-      <div style="font-size:12px;color:#666;">These are NOT included in the clash calculation. Fix the address, then calculate again:</div>
-      <ul style="margin:6px 0 0 18px;font-size:12px;color:#666;">
-        ${unlocated.map(s => `<li>${escHtml(s.booking.name || 'Unknown')} — ${escHtml(s.booking.addr || 'no address')} (${s.type})</li>`).join('')}
-      </ul>
-    </div>`;
-  }
-
-  html += `<div style="font-size:10px;color:#999;text-align:center;line-height:1.5;margin:10px 8px 18px;">Planning data uses OpenStreetMap geocoding/road data. Waze opens for live driver navigation; actual traffic can change after the route is calculated.</div>`;
-  resultsEl.innerHTML = html;
-}
-
-
-
-// RENDER + TURSO ACCESS
 const STAFF_SESSION_KEY = 'delivery_hub_staff_session_v2';
 const STAFF_PIN_SESSION_KEY = 'delivery_hub_staff_pin_v1';
 let currentStaffPin = '';
@@ -2737,7 +2850,7 @@ function normalizeDbBooking(tableName, row, idx) {
   const rawId = firstValue(row, ['external_id','externalid','booking_id','bookingid','uuid','reference','ref','id'], `${tableName}_${idx}`);
   const products = firstValue(row, ['products','product','product_name','castle','castle_hired','castle_name','item','items'], '');
   const extrasRaw = firstValue(row, ['extras','add_ons','addons','extra_items'], '');
-  const extras = Array.isArray(extrasRaw) ? extrasRaw : String(extrasRaw || '').split(/\||,/).map(x=>x.trim()).filter(Boolean);
+  const extras = Array.isArray(extrasRaw) ? extrasRaw : String(extrasRaw || '').split('|').map(x=>x.trim()).filter(Boolean);
   const statusRaw = String(firstValue(row, ['status','booking_status'], 'confirmed')).toLowerCase();
   const status = ['confirmed','pending','done','cancelled'].includes(statusRaw) ? statusRaw : 'confirmed';
   return {
@@ -2759,6 +2872,7 @@ function normalizeDbBooking(tableName, row, idx) {
     _delivered: !!firstValue(row, ['delivered','is_delivered'], false),
     _collected: !!firstValue(row, ['collected','is_collected'], false),
     _hubNotes: String(firstValue(row, ['hub_notes','driver_notes'], '')),
+    _delivOrder: row.delivery_order || "", _collectOrder: row.collection_order || "", _confirmSent: !!row.confirm_sent, _packChecks: JSON.parse(row.pack_checks || "{}"),
     _fromCSV: true,
     _fromDb: true,
     _dbTable: tableName,
@@ -2768,6 +2882,7 @@ function normalizeDbBooking(tableName, row, idx) {
 }
 
 async function loadFromTurso(silent = false) {
+  await pendingWrites;
   const sub = document.getElementById('header-sub');
   if (sub) sub.textContent = 'Connecting to Turso…';
   try {
@@ -2801,7 +2916,7 @@ async function loadFromTurso(silent = false) {
       localStorage.setItem('hub_jj_time', now); localStorage.setItem('hub_jab_time', now); localStorage.setItem('hub_bbb_time', now);
     } catch(e) {}
 
-    syncAll(true);
+    rebuildFromImports(); refreshViews();
     const total = grouped.jj.length + grouped.jab.length + grouped.bbb.length;
     if (sub) sub.textContent = `${total} booking${total !== 1 ? 's' : ''} from Turso · ${data.tables?.length || 0} table(s) checked`;
     if (!silent) alert(`✅ Turso sync complete: ${total} booking${total !== 1 ? 's' : ''} loaded.`);
@@ -2836,11 +2951,6 @@ async function restoreStaffSession() {
   return false;
 }
 
-// INIT
-initCalendar();
-loadRouteDefaults();
-loadPersistedImports();
-restoreStaffSession();
-</script>
-</body>
-</html>
+
+initCalendar(); loadRouteDefaults(); updateDeletedNote(); restoreStaffSession();
+</script></body></html>

@@ -100,6 +100,8 @@ async function ensureSchema(client) {
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`);
 
+  const cols = (await client.execute('PRAGMA table_info(bookings)')).rows.map(r=>String(r[1]));
+  for(const [name,def] of Object.entries({delivery_order:"TEXT DEFAULT ''",collection_order:"TEXT DEFAULT ''",confirm_sent:'INTEGER DEFAULT 0',pack_checks:"TEXT DEFAULT '{}'"})) { if(!cols.includes(name)) { try {await client.execute('ALTER TABLE bookings ADD COLUMN '+name+' '+def);} catch(e){if(!/duplicate column/i.test(e.message))throw e;} } }
   await client.execute('CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(booking_date)');
   await client.execute('CREATE INDEX IF NOT EXISTS idx_bookings_business ON bookings(business)');
 }
@@ -191,13 +193,13 @@ const editableFieldMap = {
   _delivered: 'delivered',
   _collected: 'collected',
   _hubNotes: 'hub_notes',
-  status: 'status'
+  status: 'status', _delivOrder:'delivery_order', _collectOrder:'collection_order', _confirmSent:'confirm_sent', _packChecks:'pack_checks'
 };
 
 async function updateBookingFieldInDb(client, source, externalId, field, value) {
   const col = editableFieldMap[field];
   if (!col) throw new Error('This booking field is not allowed to sync.');
-  const val = (field === '_delivered' || field === '_collected') ? boolInt(value) : text(value);
+  const val = field === '_packChecks' ? JSON.stringify(value || {}) : field === '_confirmSent' ? boolInt(value) : (field === '_delivered' || field === '_collected') ? boolInt(value) : text(value);
   const rs = await client.execute({
     sql: `UPDATE bookings SET "${col}" = ?, updated_at = CURRENT_TIMESTAMP WHERE business = ? AND external_id = ?`,
     args: [val, text(source), text(externalId)]
@@ -265,6 +267,7 @@ app.all('/api', async (req, res) => {
       return res.json({ ok: true, changed });
     }
 
+    if(action==='delete-booking'){if(req.method!=='POST')return res.sendStatus(405);if(!['Carmen','Mosie'].includes(identity.name))return res.sendStatus(403);await client.execute({sql:'DELETE FROM bookings WHERE business=? AND external_id=?',args:[text(req.body.source),text(req.body.externalId)]});return res.json({ok:true});}
     if (action === 'clear-bookings') {
       if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST required' });
       if (!['Carmen','Mosie'].includes(identity.name)) return res.status(403).json({ ok: false, error: 'Only Carmen or Mosie can clear all Turso bookings.' });
